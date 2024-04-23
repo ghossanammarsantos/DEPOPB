@@ -6,8 +6,8 @@
     <meta name="keywords" content="admin template, robust admin template, dashboard template, flat admin template, responsive admin template, web app, crypto dashboard, bitcoin dashboard">
     <meta name="author" content="PIXINVENT">
     <title>Login - IDMS</title>
-    <link rel="apple-touch-icon" href="{{ url('app-assets') }}/images/ico/apple-icon-120.png">
-    <link rel="shortcut icon" type="image/x-icon" href="{{ url('app-assets') }}/images/ico/favicon.ico">
+    <link rel="apple-touch-icon" href="{{ url('app-assets') }}/images/ico/IDMS.png">
+    <link rel="shortcut icon" type="image/x-icon" href="{{ url('app-assets') }}/images/ico/IDMS.png">
     <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i%7CMuli:300,400,500,700" rel="stylesheet">
     <!-- BEGIN VENDOR CSS-->
     <link rel="stylesheet" type="text/css" href="{{ url('app-assets') }}/css/vendors.css">
@@ -39,11 +39,11 @@
     <div class="col-12 d-flex align-items-center justify-content-center">
         <div class="col-md-4 col-10 box-shadow-2 p-0">
             <div class="card border-grey border-lighten-3 m-0">
-                <div class="card-header border-0">
-                    <div class="card-title text-center">
-                        <div class="p-1"><img src="{{ url('app-assets') }}/images/logo/logo-dark.png" alt="branding logo"></div>
+            <div class="card-header border-0">
+                <div class="card-title text-center mb-0">
+                        <img src="{{ url('app-assets') }}/images/logo/IDMS.png" alt="branding logo" style="max-width: 250px;">
                     </div>
-                    <h6 class="card-subtitle line-on-side text-muted text-center font-small-3 pt-2"><span>Login IDMS</span></h6>
+                    <h6 class="card-subtitle line-on-side text-muted text-center font-small-3 pt-2 mb-0"><span>Login IDMS</span></h6>
                 </div>
                 <div class="card-content">
                     <div class="card-body">
