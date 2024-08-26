@@ -13,64 +13,108 @@
                 <div class="card">
                     <div class="card-content">
                         <div class="row">
-                            <div class="col-lg-4 col-md-12 col-sm-12 border-right-blue-grey border-right-lighten-5">
+                            <div class="col-lg-6 col-md-12 col-sm-12 border-right-blue-grey border-right-lighten-5">
                                 <div class="p-1 text-center">
                                     <div>
-                                        <h3 class="font-large-1 grey darken-1 text-bold-400">$84,962</h3>
-                                        <span class="font-small-3 grey darken-1">Monthly Profit</span>
+                                        <h3 class="font-large-1 grey darken-1 text-bold-400">Rp. {{ number_format($totals['total'] ?? 0, 2, ',', ',') }}</h3>
+                                        <span class="font-medium-3 grey darken-1">Total Profit</span>
                                     </div>
                                     <div class="card-content overflow-hidden">
                                         <div id="morris-comments" class="height-75"></div>
                                         <ul class="list-inline clearfix mb-0">
-                                            <li class="border-right-grey border-right-lighten-2 pr-2">
-                                                <h3 class="success text-bold-400">$8,200</h3>
-                                                <span class="font-small-3 grey darken-1"><i class="ft-chevron-up success"></i> Today</span>
+                                            <li class="pl-2 pr-2">
+                                                <h3 class="success">Rp. {{ number_format($totals['LOLO'] ?? 0, 2, ',', ',') }}</h3>
+                                                <span class="font-medium-3 grey darken-1"><i></i>LOLO</span>
+                                            </li>
+                                            <li class="pl-2 border-right-grey border-left-grey border-right-lighten-2 border-left-lighten-2 pr-2">
+                                                <h3 class="success text-center">Rp. {{ number_format($totals['WASH'] ?? 0, 2, ',', ',') }}</h3>
+                                                <span class="font-medium-3 grey darken-1"><i></i>Washing</span>
                                             </li>
                                             <li class="pl-2">
-                                                <h3 class="success text-bold-400">$5,400</h3>
-                                                <span class="font-small-3 grey darken-1"><i class="ft-chevron-down success"></i> Yesterday</span>
+                                                <h3 class="success">Rp. {{ number_format($totals['STORAGE'] ?? 0, 2, ',', ',') }}</h3>
+                                                <span class="font-medium-3 grey darken-1"><i></i>Storage</span>
                                             </li>
                                         </ul>
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-lg-4 col-md-12 col-sm-12 border-right-blue-grey border-right-lighten-5">
+                            <div class="col-lg-3 col-md-12 col-sm-12 border-right-blue-grey border-right-lighten-5">
                                 <div class="p-1 text-center">
                                     <div>
-                                        <h3 class="font-large-1 grey darken-1 text-bold-400">1,879</h3>
-                                        <span class="font-small-3 grey darken-1">Total Sales</span>
+                                        <h3 class="font-large-1 grey darken-1 text-bold-400">{{ $dataTotalToday }}</h3>
+                                        <span class="font-medium-3 grey darken-1">Kegiatan / Hari {{ $currentDay }}</span>
                                     </div>
                                     <div class="card-content overflow-hidden">
                                         <div id="morris-likes" class="height-75"></div>
-                                        <ul class="list-inline clearfix mb-0">
-                                            <li class="border-right-grey border-right-lighten-2 pr-2">
-                                                <h3 class="primary text-bold-400">4789</h3>
-                                                <span class="font-small-3 grey darken-1"><i class="ft-chevron-up primary"></i> Today</span>
-                                            </li>
-                                            <li class="pl-2">
-                                                <h3 class="primary text-bold-400">389</h3>
-                                                <span class="font-small-3 grey darken-1"><i class="ft-chevron-down primary"></i> Yesterday</span>
-                                            </li>
-                                        </ul>
+                                        <div class="row justify-content-between">
+                                            <div class="col-6 border-right-grey border-right-lighten-2 pr-2">
+                                                <h3 class="primary text-bold-400">{{ $dataIn }}</h3>
+                                                <span class="font-medium-3 grey darken-1"><i class="ft-chevron-up primary"></i> IN</span>
+                                                <div class="row">
+                                                    <div class="col-6">
+                                                        <h3 class="primary text-bold-400">{{ $dataIn20ft }}</h3>
+                                                        <span class="font-medium-3 grey darken-1"><i class="ft-chevron-up primary"></i> 20ft</span>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <h3 class="primary text-bold-400">{{ $dataIn40ft }}</h3>
+                                                        <span class="font-medium-3 grey darken-1"><i class="ft-chevron-up primary"></i> 40ft</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-6">
+                                                <h3 class="primary text-bold-400">{{ $dataOut }}</h3>
+                                                <span class="font-medium-3 grey darken-1"><i class="ft-chevron-down primary"></i> OUT</span>
+                                                <div class="row">
+                                                    <div class="col-6">
+                                                        <h3 class="primary text-bold-400">{{ $dataOut20ft }}</h3>
+                                                        <span class="font-medium-3 grey darken-1"><i class="ft-chevron-down primary"></i> 20ft</span>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <h3 class="primary text-bold-400">{{ $dataOut40ft }}</h3>
+                                                        <span class="font-medium-3 grey darken-1"><i class="ft-chevron-down primary"></i> 40ft</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-lg-4 col-md-12 col-sm-12">
+                            <div class="col-lg-3 col-md-12 col-sm-12">
                                 <div class="p-1 text-center">
                                     <div>
-                                        <h3 class="font-large-1 grey darken-1 text-bold-400">894</h3>
-                                        <span class="font-small-3 grey darken-1">Support Tickets</span>
+                                        <h3 class="font-large-1 grey darken-1 text-bold-400">{{ $dataTotalMonth }}</h3>
+                                        <span class="font-medium-3 grey darken-1">Kegiatan / Bulan {{ $currentMonth }} {{ $currentYear }}</span>
                                     </div>
                                     <div class="card-content overflow-hidden">
                                         <div id="morris-views" class="height-75"></div>
                                         <ul class="list-inline clearfix mb-0">
                                             <li class="border-right-grey border-right-lighten-2 pr-2">
-                                                <h3 class="danger text-bold-400">81</h3>
-                                                <span class="font-small-3 grey darken-1"><i class="ft-chevron-up danger"></i> Critical</span>
+                                                <h3 class="danger text-bold-400">{{ $dataInMonth }}</h3>
+                                                <span class="font-medium-3 grey darken-1"><i class="ft-chevron-up danger"></i> IN</span>
+                                                <div class="row">
+                                                    <div class="col-6">
+                                                        <h3 class="danger text-bold-400">{{ $dataInMonth20ft }}</h3>
+                                                        <span class="font-medium-3 grey darken-1"><i class="ft-chevron-up danger"></i> 20ft</span>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <h3 class="danger text-bold-400">{{ $dataInMonth40ft }}</h3>
+                                                        <span class="font-medium-3 grey darken-1"><i class="ft-chevron-up danger"></i> 40ft</span>
+                                                    </div>
+                                                </div>
                                             </li>
                                             <li class="pl-2">
-                                                <h3 class="danger text-bold-400">498</h3>
-                                                <span class="font-small-3 grey darken-1"><i class="ft-chevron-down danger"></i> Low</span>
+                                                <h3 class="danger text-bold-400">{{ $dataOutMonth }}</h3>
+                                                <span class="font-medium-3 grey darken-1"><i class="ft-chevron-down danger"></i> OUT</span>
+                                                <div class="row">
+                                                    <div class="col-6">
+                                                        <h3 class="danger text-bold-400">{{ $dataOutMonth20ft }}</h3>
+                                                        <span class="font-medium-3 grey darken-1"><i class="ft-chevron-down danger"></i> 20ft</span>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <h3 class="danger text-bold-400">{{ $dataOutMonth40ft }}</h3>
+                                                        <span class="font-medium-3 grey darken-1"><i class="ft-chevron-down danger"></i> 40ft</span>
+                                                    </div>
+                                                </div>
                                             </li>
                                         </ul>
                                     </div>
@@ -84,10 +128,47 @@
         <!--/ project stats -->
         <!--/ project charts -->
         <div class="row match-height">
-            <div class="col-xl-8 col-lg-12">
+            <div class="col-xl-6 col-lg-12">
+                <div class="card card-inverse bg-white">
+                    <div class="card-content">
+                        <div class="card-body sales-growth-chart">
+                            <div class="chart-title mb-1 text-center">
+                                <span class="dark">2024 Container Out</span>
+                            </div>
+                            <canvas id="monthly-out" class="height-250" style="width: 100%; height: 250px;"></canvas>
+                        </div>
+                    </div>
+                    <div class="card-footer text-center">
+                        <div class="chart-stats mt-1 dark">
+                            <a href="#" class="btn bg-dark bg-darken-3 mr-1 white">Details <i class="ft-bar-chart"></i></a> for the last year.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-6 col-lg-12">
+                <div class="card card-inverse bg-white">
+                    <div class="card-content">
+                        <div class="card-body sales-growth-chart">
+                            <div class="chart-title mb-1 text-center">
+                                <span class="dark">2024 Container IN</span>
+                            </div>
+                            <canvas id="monthly-in" class="height-250" style="width: 100%; height: 250px;"></canvas>
+                        </div>
+                    </div>
+                    <div class="card-footer text-center">
+                        <div class="chart-stats mt-1 dark">
+                            <a href="#" class="btn bg-dark bg-darken-3 mr-1 white">Details <i class="ft-bar-chart"></i></a> for the last year.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row match-height">
+        <div class="col-xl-12 col-lg-12">
                 <div class="card">
                     <div class="card-content">
                         <ul class="list-inline text-center pt-2 m-0">
+                            <h2>Repairing</h2>
                             <li class="mr-1">
                                 <h6><i class="ft-circle warning"></i> <span class="grey darken-1">Remaining</span></h6>
                             </li>
@@ -102,59 +183,44 @@
                     <div class="card-footer">
                         <div class="row">
                             <div class="col-3 text-center">
-                                <span class="text-muted">Total Projects</span>
-                                <h2 class="block font-weight-normal">18</h2>
+                                <span class="text-muted">Total Proyek Perbaikan</span>
+                                <h2 class="block font-weight-normal">{{ $totalProjects }}</h2>
                                 <div class="progress mt-2" style="height: 7px;">
-                                    <div class="progress-bar bg-success" role="progressbar" style="width: 70%" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100"></div>
+                                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ ($totalProjects > 0) ? ($completedTasks / $totalProjects) * 100 : 0 }}%" aria-valuenow="{{ $completedTasks }}" aria-valuemin="0" aria-valuemax="{{ $totalProjects }}"></div>
                                 </div>
                             </div>
                             <div class="col-3 text-center">
-                                <span class="text-muted">Total Task</span>
-                                <h2 class="block font-weight-normal">125</h2>
+                                <span class="text-muted">Total Waktu Pekerjaan</span>
+                                <h2 class="block font-weight-normal">{{ $totalTasks }}</h2>
                                 <div class="progress mt-2" style="height: 7px;">
-                                    <div class="progress-bar bg-warning" role="progressbar" style="width: 40%" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100"></div>
+                                    <div class="progress-bar bg-warning" role="progressbar" style="width: {{ ($totalTasks > 0) ? ($remainingTasks / $totalTasks) * 100 : 0 }}%" aria-valuenow="{{ $remainingTasks }}" aria-valuemin="0" aria-valuemax="{{ $totalTasks }}"></div>
                                 </div>
                             </div>
                             <div class="col-3 text-center">
-                                <span class="text-muted">Completed Task</span>
-                                <h2 class="block font-weight-normal">242</h2>
+                                <span class="text-muted">Pekerjaan Selesai</span>
+                                <h2 class="block font-weight-normal">{{ $completedTasks }}</h2>
                                 <div class="progress mt-2" style="height: 7px;">
-                                    <div class="progress-bar bg-success" role="progressbar" style="width: 60%" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"></div>
+                                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ ($completedTasks > 0) ? ($completedTasks / $totalProjects) * 100 : 0 }}%" aria-valuenow="{{ $completedTasks }}" aria-valuemin="0" aria-valuemax="{{ $totalProjects }}"></div>
                                 </div>
                             </div>
                             <div class="col-3 text-center">
-                                <span class="text-muted">Total Revenue</span>
-                                <h2 class="block font-weight-normal">$11,582</h2>
+                                <span class="text-muted">Total Biaya</span>
+                                <h2 class="block font-weight-normal">{{ number_format($totalRevenue, 2) }}</h2>
                                 <div class="progress mt-2" style="height: 7px;">
-                                    <div class="progress-bar bg-warning" role="progressbar" style="width: 90%" aria-valuenow="90" aria-valuemin="0" aria-valuemax="100"></div>
+                                    <div class="progress-bar bg-warning" role="progressbar" style="width: 100%" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="col-xl-4 col-lg-12">
-                <div class="card  card-inverse bg-primary">
-                    <div class="card-content">
-                        <div class="card-body sales-growth-chart">
-                            <div class="chart-title mb-1 text-center">
-                                <span class="white">Total monthly Sales.</span>
-                            </div>
-                            <div id="monthly-sales" class="height-250"></div>
-                        </div>
-                    </div>
-                    <div class="card-footer text-center">
-                        <div class="chart-stats mt-1 white">
-                            <a href="#" class="btn bg-primary bg-darken-3 mr-1 white">Statistics <i class="ft-bar-chart"></i></a> for the last year.
-                        </div>
-                    </div>
-                </div>
-            </div>
+
+            
         </div>
         <!--/ project charts -->
 
         <!--project health, featured & chart-->
-        <div class="row">
+        <!-- <div class="row">
             <div class="col-xl-4 col-lg-6 col-md-12">
                 <div class="card">
                     <div class="card-content">
@@ -203,19 +269,6 @@
                         </div>
                     </div>
                 </div>
-                <!-- <div class="card">
-                    <div class="card-content">
-                        <div class="media">
-                            <div class="p-2 bg-warning white media-body">
-                                <h5 class="white">New Orders</h5>
-                                <h5 class="text-bold-400 white">4,65,879</h5>
-                            </div>
-                            <div class="p-2 text-center bg-warning bg-darken-2 media-left media-middle">
-                                <i class="ft-shopping-cart font-large-2 white"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div> -->
             </div>
             <div class="col-xl-4 col-lg-12 col-md-12">
                 <div class="card card-inverse bg-info">
@@ -233,10 +286,10 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </div> -->
 
         <!-- projects table with monthly chart -->
-        <div class="row">
+        <!-- <div class="row">
             <div class="col-xl-8 col-lg-12">
                 <div class="card">
                     <div class="card-header">
@@ -362,12 +415,12 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </div> -->
         <!--/ projects table with monthly chart -->
 
 
         <!-- Recent invoice with Statistics -->
-        <div class="row match-height">
+        <!-- <div class="row match-height">
             <div class="col-xl-4 col-lg-12">
                 <div class="card">
                     <div class="card-header no-border-bottom">
@@ -464,12 +517,12 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </div> -->
         <!-- Recent invoice with Statistics -->
 
 
         <!-- Emp of month & social cards -->
-        <div class="row">
+        <!-- <div class="row">
             <div class="col-xl-4 col-lg-12">
                 <div class="card profile-card-with-cover border-grey border-lighten-2">
                     <div class="card-img-top img-fluid bg-cover height-200" style="background: url('../../../app-assets/images/carousel/16.jpg');"></div>
@@ -546,54 +599,147 @@
                 </div>
             </div>
         </div>
-        <!--/ Emp of month & social cards -->
-
-        <!--CLNDR Wrapper-->
-        <div id="clndr" class="clearfix">
-            <script type="text/template" id="clndr-template">
-                <div class="clndr-controls">
-                    <div class="clndr-previous-button">&lt;</div>
-                    <div class="clndr-next-button">&gt;</div>
-                    <div class="current-month">
-                        <%= month %>
-                            <%= year %>
-                    </div>
-                </div>
-                <div class="clndr-grid">
-                    <div class="days-of-the-week clearfix">
-                        <% _.each(daysOfTheWeek, function(day) { %>
-                            <div class="header-day">
-                                <%= day %>
-                            </div>
-                            <% }); %>
-                    </div>
-                    <div class="days">
-                        <% _.each(days, function(day) { %>
-                            <div class="<%= day.classes %>" id="<%= day.id %>"><span class="day-number"><%= day.day %></span></div>
-                            <% }); %>
-                    </div>
-                </div>
-                <div class="event-listing">
-                    <div class="event-listing-title">Project meetings</div>
-                    <% _.each(eventsThisMonth, function(event) { %>
-                        <div class="event-item font-small-3">
-                            <div class="event-item-day font-small-2">
-                                <%= event.date %>
-                            </div>
-                            <div class="event-item-name text-bold-600">
-                                <%= event.title %>
-                            </div>
-                            <div class="event-item-location">
-                                <%= event.location %>
-                            </div>
-                        </div>
-                        <% }); %>
-                </div>
-            </script>
-        </div>
+        / Emp of month & social cards -->
         <!--/CLNDR Wrapper -->
 
         </div>
       </div>
     </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var ctx = document.getElementById('monthly-in').getContext('2d');
+
+            // Set fixed labels for months Jan - Dec
+            var labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+            // Data from the database
+            var months = @json($months); // e.g., ['2023-01', '2023-02', ...]
+            var counts = @json($counts); // e.g., [15, 20, ...]
+
+            // Create a mapping from month (YYYY-MM) to count
+            var dataMap = {};
+            for (var i = 0; i < months.length; i++) {
+                dataMap[months[i]] = counts[i];
+            }
+
+            // Initialize data array with zeros for all months
+            var data = new Array(12).fill(0);
+
+            // Populate data array with counts from dataMap
+            labels.forEach((label, index) => {
+                var monthKey = new Date(new Date().getFullYear(), index, 1).toISOString().substr(0, 7); // Create YYYY-MM key for the current year
+                if (dataMap[monthKey]) {
+                    data[index] = dataMap[monthKey];
+                }
+            });
+
+            var maxDataValue = Math.max(...data);
+
+            var monthlySalesChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels, // Use fixed labels
+                    datasets: [{
+                        label: 'Monthly Data In',
+                        data: data, // Use mapped data
+                        backgroundColor: 'rgba(0, 123, 255, 0.5)',
+                        borderColor: 'rgba(0, 123, 255, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Month'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Count'
+                            },
+                            ticks: {
+                                stepSize: 5,
+                                min: 0,
+                                max: Math.ceil(maxDataValue / 5) * 5
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var ctx = document.getElementById('monthly-out').getContext('2d');
+
+            // Set fixed labels for months Jan - Dec
+            var labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+            // Data from the database
+            var months = @json($monthsout); // e.g., ['2023-01', '2023-02', ...]
+            var counts = @json($countsout); // e.g., [15, 20, ...]
+
+            // Create a mapping from month (YYYY-MM) to count
+            var dataMap = {};
+            for (var i = 0; i < months.length; i++) {
+                dataMap[months[i]] = counts[i];
+            }
+
+            // Initialize data array with zeros for all months
+            var data = new Array(12).fill(0);
+
+            // Populate data array with counts from dataMap
+            labels.forEach((label, index) => {
+                var monthKey = new Date(new Date().getFullYear(), index, 1).toISOString().substr(0, 7); // Create YYYY-MM key for the current year
+                if (dataMap[monthKey]) {
+                    data[index] = dataMap[monthKey];
+                }
+            });
+
+            var maxDataValue = Math.max(...data);
+
+            var monthlySalesChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels, // Use fixed labels
+                    datasets: [{
+                        label: 'Monthly Data Out',
+                        data: data, // Use mapped data
+                        backgroundColor: 'rgba(0, 123, 255, 0.5)',
+                        borderColor: 'rgba(0, 123, 255, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Month'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Count'
+                            },
+                            ticks: {
+                                stepSize: 5,
+                                min: 0,
+                                max: Math.ceil(maxDataValue / 5) * 5
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
 @endsection

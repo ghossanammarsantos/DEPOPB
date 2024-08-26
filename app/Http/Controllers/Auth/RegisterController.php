@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Providers\RouteServiceProvider;
 use App\User;
+use App\Role;
+use App\AccessMenu;
 use Illuminate\Foundation\Auth\RegistersUsers;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -38,7 +40,22 @@ class RegisterController extends Controller
      */
     public function __construct()
     {
-        $this->middleware('guest');
+        $this->middleware(function ($request, $next) {
+            if (auth()->check() && auth()->user()->role_id == 1) { // Asumsikan role_id 1 adalah administrator
+                return $next($request);
+            } elseif (auth()->guest()) {
+                return $next($request);
+            } else {
+                return redirect('/');
+            }
+        });
+    }
+
+    public function showRegistrationForm()
+    {
+        $roles = Role::all(); // Ambil semua role
+        $menus = AccessMenu::all();
+        return view('auth.register', compact('roles', 'menus')); // Kirimkan variabel roles ke view
     }
 
     /**
@@ -53,6 +70,7 @@ class RegisterController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'role_id' => ['required', 'exists:roles,id'], // Validasi role_id
         ]);
     }
 
@@ -64,10 +82,24 @@ class RegisterController extends Controller
      */
     protected function create(array $data)
     {
-        return User::create([
+        $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
+            'role_id' => $data['role_id'],
         ]);
+
+        // Menyimpan menu_id ke tabel access_role
+        if (isset($data['menu_id'])) {
+            foreach ($data['menu_id'] as $menu_id) {
+                \DB::table('access_role')->insert([
+                    'role_id' => $data['role_id'],
+                    'menu_id' => $menu_id,
+                ]);
+            }
+        }
+
+        // Redirect to the dashboard route after registration
+        return Redirect::route('/dashboard');
     }
 }

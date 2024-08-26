@@ -25,7 +25,7 @@
                                         </div>
                                         <!-- <button type="button" class="btn btn-info btn-min-width mr-1 mb-1">Add New</button> -->
                                         <div class="table-responsive">
-                                            <table class="table table-hover table-bordered">
+                                            <table id="table-tarif" class="table table-hover table-bordered">
                                                 <thead class="thead-dark">
                                                     <tr>
                                                         <th>Nama Jasa</th>
@@ -190,4 +190,17 @@
         deleteForm.setAttribute('action', deleteUrl);
     }
 </script>
+    <!-- Tambahkan jQuery sebelum memuat skrip DataTables -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+<!-- Inisialisasi DataTables -->
+<script>
+    $(document).ready(function() {
+        $('#table-tarif').DataTable({
+            paging: true, // Aktifkan paging
+            pagingType: 'full_numbers', // Tipe tampilan tombol halaman
+            lengthMenu: [5, 10, 25, 50, 100], // Jumlah data yang ditampilkan per halaman
+        });
+    });
+    </script>
 @endsection

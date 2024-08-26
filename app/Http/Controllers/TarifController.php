@@ -17,9 +17,19 @@ class TarifController extends Controller
     {
         $tarif_list = DB::table('tarif_depo')
         ->get();
+
+        $tarif_lolo_list = DB::table('tarif_depo')
+        ->where('grup', 'LOLO')
+        ->get();
+        
+        $tarif_wash_list = DB::table('tarif_depo')
+        ->where('grup', 'WASH')
+        ->get();
         
         return view('admin/datamaster/datatarif/index', compact(
-            'tarif_list'
+            'tarif_list', 
+            'tarif_lolo_list',
+            'tarif_wash_list' 
         ));
     }
 
@@ -41,7 +51,7 @@ class TarifController extends Controller
      */
     public function store(Request $request)
     {
-         // Validasi input form
+        // Validasi input form
         $validatedData = $request->validate([
             'nama_jasa' => 'required|string|max:255',
             'cedex' => 'required|string|max:255',
@@ -67,6 +77,7 @@ class TarifController extends Controller
             return redirect()->back()->with('error', 'Gagal menambahkan data Tarif');
         }
     }
+
 
     /**
      * Display the specified resource.

@@ -18,8 +18,8 @@ class GateoutController extends Controller
     {
         // Ambil data pembayaran yang belum digate out
         $gateout_list = DB::table('gate_out')->get();
-        $datagate = DB::table('wo_detail')
-        ->where('status_bayar', 'PAYMENT')
+        $datagate = DB::table('surveyout')
+        ->where('status_wo', 'CLOSE')
         ->get(['no_container']);
 
         return view('admin.gateout.index', compact(
@@ -47,24 +47,35 @@ class GateoutController extends Controller
     public function store(Request $request)
     {
         $no_container = $request->input('no_container');
-        $data_container = DB::table('payments')
-            ->selectRaw('ROWIDTOCHAR(rowid) as "rowid", no_container')
-            ->where('no_container', $no_container)->first(); 
-    
-        if (!$data_container) {
-            return redirect()->back()->with('error', 'Nomor kontainer tidak ditemukan.');
+
+        // Periksa apakah nomor kontainer sudah ada di tabel WO_DETAIL dan sudah dibayar di PAYMENTS
+        $isPaid = DB::table('wo_detail')
+            ->join('payments', 'wo_detail.nomor_wo', '=', 'payments.nomor_wo')
+            ->where('wo_detail.no_container', $no_container)
+            ->where('payments.status', 'PAID') // Misalnya STATUS_BAYAR digunakan untuk menandai pembayaran sudah dilakukan
+            ->exists();
+
+        if (!$isPaid) {
+            return redirect()->back()->with('error', 'Nomor kontainer belum dibayar.');
         }
+
+        // Simpan data gate out ke dalam tabel gate_out
         $pic_gateout = $request->input('pic_gateout');
         $gateout_time = Carbon::now()->setTimezone('Asia/Jakarta');
-        // Simpan data gate out ke dalam database
+
         $gateout = DB::table('gate_out')->insert([
             'no_container' => $no_container,
             'pic_gateout' => $pic_gateout,
             'gateout_time' => $gateout_time,
         ]);
 
-        return redirect()->back()->with('success', 'Gate Out successfully added');
+        if ($gateout) {
+            return redirect()->back()->with('success', 'Gate Out berhasil ditambahkan.');
+        } else {
+            return redirect()->back()->with('error', 'Gagal menambahkan data Gate Out.');
+        }
     }
+
 
     /**
      * Display the specified resource.

@@ -3,6 +3,7 @@
 namespace App;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\HasApiTokens;
@@ -11,13 +12,17 @@ class User extends Authenticatable
 {
     use HasApiTokens, Notifiable;
 
+    public $incrementing = false; // Jika ID tidak auto increment
+    protected $primaryKey = 'id';
+
+    public $timestamps = true;
     /**
      * The attributes that are mass assignable.
      *
      * @var array
      */
     protected $fillable = [
-        'name', 'email', 'password',
+        'name', 'email', 'password', 'role_id'
     ];
 
     /**
@@ -37,4 +42,19 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
     ];
+
+    public function role()
+    {
+        return $this->belongsTo(Role::class);
+    }
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($model) {
+            $sequence = \DB::selectOne('SELECT user_seq.NEXTVAL as id FROM DUAL');
+            $model->{$model->getKeyName()} = $sequence->id;
+        });
+    }
 }

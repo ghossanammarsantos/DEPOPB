@@ -21,12 +21,10 @@ class BillingController extends Controller
     }
 
 
-    public function searchWorkOrder(Request $request)
+    public function searchWorkOrder($nomor_wo)
     {
-        $keyword = $request->input('keyword');
+        $keyword = trim($nomor_wo);
 
-        // Validasi keyword
-        $keyword = trim($keyword); // Menghapus spasi di awal dan akhir
         if (!$keyword) {
             return response()->json([], 400); // Bad Request jika keyword kosong
         }
@@ -34,14 +32,39 @@ class BillingController extends Controller
         // Cari work order berdasarkan nomor work order
         $searchResults = DB::table('wo_detail')
         ->join('work_order_new', 'wo_detail.nomor_wo', '=', 'work_order_new.nomor_wo')
-        ->select('wo_detail.*', 'work_order_new.nama_customer')
+        ->leftJoin('ann_import', 'wo_detail.no_container', '=', 'ann_import.no_container') 
+        ->leftJoin('surveyin', 'wo_detail.no_container', '=', 'surveyin.no_container')
+        ->select('wo_detail.*', 'work_order_new.nama_customer', 'ann_import.no_bldo', 'surveyin.status_container') // Pilih kolom dari ann_import dan surveyin
         ->where('wo_detail.nomor_wo', 'like', "%$keyword%")
         ->get();
 
-        return view('admin/billing/searchWorkOrder', compact(
-            'searchResults'
-        ));
+        
+        if ($searchResults->isEmpty()) {
+            return view('admin.billing.WOunavailable');
+        }
+
+        
+        foreach ($searchResults as $result) {
+            if ($result->status_container === 'DM') {
+                $result->dm_details = DB::table('eor_detail')
+                    ->where('no_container', $result->no_container)
+                    ->get();
+            } else {
+                $result->dm_details = [];
+            }
+        }
+
+        $isPaid = DB::table('payments')
+            ->where('nomor_wo', $keyword)
+            ->exists();
+
+        if ($isPaid) {
+            return view('admin.billing.WorkOrderPay', compact('searchResults'));
+        } else {
+            return view('admin.billing.searchWorkOrder', compact('searchResults'));
+        }
     }
+
     /**
      * Show the form for creating a new resource.
      *
@@ -71,47 +94,56 @@ class BillingController extends Controller
 
 
     public function savePayment(Request $request)
-{
-    // Generate nomor pembayaran
-    $nomorPayment = $this->generateNomorPayment();
-    $created_at = now()->setTimezone('Asia/Jakarta');
-    $updated_at = now()->setTimezone('Asia/Jakarta');
-    
-    $nomor_wo = $request->nomor_wo;
-    DB::table('wo_detail')
-        ->where('nomor_wo', $nomor_wo)
-        ->update(['status_bayar' => 'PAYMENT']);
+    {
+        // Generate nomor pembayaran
+        $nomorPayment = $this->generateNomorPayment();
+        $created_at = Carbon::now()->setTimezone('Asia/Jakarta');
+        $updated_at = Carbon::now()->setTimezone('Asia/Jakarta');
 
-    // Konversi nilai terkait uang ke format number
-    $totalTarif = floatval(str_replace(',', '', $request->total_tarif));
-    $totalPayment = floatval(str_replace(',', '', $request->total_payment));
-    $sisaBayar = $totalTarif - $totalPayment;
+        // Retrieve the request data
+        $nomor_wo = $request->input('nomor_wo');
+        $nama_customer = $request->input('nama_customer');
+        $totalTarif = floatval(str_replace(',', '', $request->input('total_tarif')));
+        $totalPayment = floatval(str_replace(',', '', $request->input('total_payment')));
+        $diskon = $request->input('diskon');
+        $jmlDiskon = $request->input('hidden_jml_diskon',"%");
+        $sisaBayar = $request->input('hidden_sisa_bayar');
+        $paymentMethod = $request->input('payment_method');
+        $jumlahContainer = $request->input('jumlah_container');
 
-    // Simpan data pembayaran ke dalam database
-    $data = [
-        'nomor_payment' => $nomorPayment,
-        'nomor_wo' => $request->nomor_wo,
-        'nama_customer' => $request->nama_customer,
-        'total_payment' => $totalPayment,
-        'created_at' => $created_at,
-        'updated_at' => $updated_at,
-        'sisa_bayar' => $sisaBayar,
-        'payment_method' => $request->payment_method,
-        'total_tarif' => $totalTarif,
-        'jumlah_container' => $request->jumlah_container,
-    ];
+        // Prepare data to insert
+        $data = [
+            'nomor_payment' => $nomorPayment,
+            'nomor_wo' => $nomor_wo,
+            'nama_customer' => $nama_customer,
+            'total_payment' => $totalPayment,
+            'created_at' => $created_at,
+            'updated_at' => $updated_at,
+            'diskon' => $diskon,
+            'jml_diskon' => $jmlDiskon,
+            'sisa_bayar' => $sisaBayar,
+            'payment_method' => $paymentMethod,
+            'total_tarif' => $totalTarif,
+            'jumlah_container' => $jumlahContainer,
+            'status' => 'PAID',
+        ];
 
-    $payment = DB::table('payments')->insert($data);
+        // Insert data into the payments table
+        $payment = DB::table('payments')->insert($data);
 
-    if ($payment) {
-        return redirect()->route('payment.index')->with('success', 'Pembayaran berhasil disimpan.');
-    } else {
-        return redirect()->route('billing.index')->with('error', 'Gagal menyimpan pembayaran.');
+        if ($payment) {
+            // Update the status of the work order
+            DB::table('wo_detail')
+                ->where('nomor_wo', $nomor_wo)
+                ->update(['status_bayar' => 'PAYMENT']);
+
+            return redirect()->route('payment.index')->with('success', 'Pembayaran berhasil disimpan.');
+        } else {
+            return redirect()->route('billing.index')->with('error', 'Gagal menyimpan pembayaran.');
+        }
     }
-}
 
 
-    // Fungsi untuk menghasilkan nomor pembayaran baru
     private function generateNomorPayment()
     {
         $lastPayment = DB::table('payments')->orderBy('created_at', 'desc')->first();

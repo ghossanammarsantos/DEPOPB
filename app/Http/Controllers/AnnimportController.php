@@ -6,7 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Excel;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Imports\InReportSITCImport;
 
 class AnnimportController extends Controller
 {
@@ -45,14 +46,23 @@ class AnnimportController extends Controller
      */
     public function store(Request $request)
     {
+        $customer_code = $request->input('customer_code');
         $no_container = $request->input('no_container');
-        $status_survey = $request->input('status_survey');
+        $no_bldo = $request->input('no_bldo');
+        $size_type = $request->input('size_type');
+        $ex_vessel = $request->input('ex_vessel');
+        $consignee = $request->input('consignee');
+        $remarks = $request->input('remarks');
 
         $success = DB::table('ann_import')->insert([
+            'customer_code' => $customer_code,
             'no_container' => $no_container,
-            'jenis_container' => $request->jenis_container,
-            'ukuran_container' => $request->ukuran_container,
-            'status_survey' => $status_survey,
+            'no_bldo' => $no_bldo,
+            'size_type' => $size_type,
+            'ex_vessel' => $ex_vessel,
+            'consignee' => $consignee,
+            'remarks' => $remarks,
+            'status_survey' => "OPEN",
             'survey_time' => now(),
             'set_time' => now(),
         ]);
@@ -83,46 +93,42 @@ class AnnimportController extends Controller
         try {
             $file = $request->file('excel_file');
 
-
             if ($file->isValid()) {
                 $data = \Excel::toArray([], $file);
 
-                $urutan = 1;
                 if (!empty($data)) {
+                    $urutan = 0;
                     foreach ($data[0] as $row) {
-                        if ($urutan > 1) {
-                            // dd($row);
+                        if ($urutan > 0) {
                             DB::table('ann_import')->insert([
-                                'no_container' => $row[0],
-                                'jenis_container' => $row[1],
-                                'ukuran_container' => $row[2],
-                                'status_survey' => $row[3],
+                                'customer_code' => $row[0],
+                                'no_container' => $row[1],
+                                'no_bldo' => $row[2],
+                                'size_type' => $row[3],
+                                'ex_vessel' => $row[4],
+                                'consignee' => $row[5],
+                                'remarks' => $row[6],
+                                'status_survey' => 'OPEN',
                                 'set_time' => now(),
                             ]);
                         }
+                        // dd($row[6]);
                         $urutan++;
                     }
                 }
+
                 return redirect()->route('annimport.index')->with('success', 'Data from Excel imported successfully.');
             } else {
                 return redirect()->back()->with('error', 'Invalid file or file not found.');
             }
         } catch (\Exception $e) {
-            // dd($e);
-            return redirect()->back()->with('error', 'An error occurred while importing data from Excel.');
+            return redirect()->back()->with('error', 'An error occurred while importing data from Excel. ' . $e->getMessage());
         }
     }
 
+   
     public function updateStatus(Request $request)
     {
-        // Validasi data yang dikirim dari form
-        // $request->validate([
-        //     'no_container' => 'required|exists:ann_import,no_container',
-        //     'status_survey' => 'required|in:OPEN,CLOSE',
-        // ]);
-
-        // Melakukan update status survey menggunakan DB Builder
-        // dd($request->no_container);
         DB::table('ann_import')
             ->where('no_container', $request->no_container)
             ->update(['status_survey' => $request->status_survey]);

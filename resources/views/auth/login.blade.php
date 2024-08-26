@@ -49,9 +49,9 @@
                     <div class="card-body">
                     <form class="form-horizontal form-simple" action="{{ route('login') }}" method="POST">
                         @csrf
-                        <fieldset class="form-group position-relative has-icon-left mb-0">
+                        <fieldset class="form-group position-relative has-icon-left mb-1">
                             <input type="text" class="form-control form-control-lg input-lg @error('email') is-invalid @enderror" id="user-name" name="email" value="{{ old('email') }}" required placeholder="Your E-mail" autofocus>
-                            <div class="form-control-position">
+                            <div class="form-control-position d-flex align-items-center justify-content-center" style="width: 40px; top: -2px">
                                 <i class="ft-user"></i>
                             </div>
                             @error('email')
@@ -61,9 +61,11 @@
                             @enderror
                         </fieldset>
                         <fieldset class="form-group position-relative has-icon-left">
-                            <input type="password" class="form-control form-control-lg input-lg @error('password') is-invalid @enderror" id="password" name="password" required placeholder="Enter Password">
-                            <div class="form-control-position">
-                                <i class="fa fa-key"></i>
+                            <div class="d-flex align-items-center">
+                                <input type="password" class="form-control form-control-lg input-lg @error('password') is-invalid @enderror" id="password" name="password" required placeholder="Enter Password">
+                                <div class="form-control-position d-flex align-items-center justify-content-center" style="width: 40px; top: -2px">
+                                    <i class="fa fa-key"></i>
+                                </div>
                             </div>
                             @error('password')
                                 <span class="invalid-feedback" role="alert">
@@ -71,7 +73,8 @@
                                 </span>
                             @enderror
                         </fieldset>
-                        <div class="form-group row">
+
+                        <!-- <div class="form-group row">
                             <div class="col-md-6 col-12 text-center text-md-left">
                                 <fieldset>
                                     <div class="icheckbox_square-blue" style="position: relative;"><input type="checkbox" id="remember-me" class="chk-remember" style="position: absolute; opacity: 0;" {{ old('remember') ? 'checked' : '' }}><ins class="iCheck-helper" style="position: absolute; top: 0%; left: 0%; display: block; width: 100%; height: 100%; margin: 0px; padding: 0px; background: rgb(255, 255, 255); border: 0px; opacity: 0;"></ins></div>
@@ -79,17 +82,17 @@
                                 </fieldset>
                             </div>
                             <div class="col-md-6 col-12 text-center text-md-right"><a href="{{ route('password.request') }}" class="card-link">{{ __('Forgot Your Password?') }}</a></div>
-                        </div>
+                        </div> -->
                         <button type="submit" class="btn btn-info btn-lg btn-block"><i class="ft-unlock"></i> {{ __('Login') }}</button>
                     </form>
                     </div>
                 </div>
-                <div class="card-footer">
+                <!-- <div class="card-footer">
                     <div class="">
                         <p class="float-sm-left text-center m-0"><a href="recover-password.html" class="card-link">Recover password</a></p>
                         <p class="float-sm-right text-center m-0">New to Moden Admin? <a href="{{ route('register') }}" class="card-link">{{ __('Register') }}</a></p>
                     </div>
-                </div>
+                </div> -->
             </div>
         </div>
     </div>

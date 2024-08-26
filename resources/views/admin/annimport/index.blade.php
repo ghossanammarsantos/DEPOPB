@@ -31,9 +31,9 @@
                                     <div class="card-body p-1">
                                         <div class="row">
                                             <div class="col-md-5">
-                                                <button type="button" class="btn btn-dark btn-min-width mr-1 mb-1"
+                                                <!-- <button type="button" class="btn btn-dark btn-min-width mr-1 mb-1"
                                                     data-toggle="modal" data-target="#addNew"><i class="fa fa-plus"></i> add
-                                                    New</button>
+                                                    New</button> -->
                                                 <button type="button" class="btn btn-secondary btn-min-width mr-1 mb-1"
                                                     id="importExcelBtn" data-toggle="modal"
                                                     data-target="#importExcelModal"><i class="fa fa-file"></i> Import In
@@ -42,12 +42,16 @@
                                         </div>
                                         <!-- <button type="button" class="btn btn-info btn-min-width mr-1 mb-1">Add New</button> -->
                                         <div class="table-responsive">
-                                            <table class="table table-hover table-bordered">
+                                            <table id="table-annimport" class="table table-hover table-bordered">
                                                 <thead class="thead-dark">
                                                     <tr>
+                                                        <th>Customer Code</th>
                                                         <th>No. Container</th>
-                                                        <th>Jenis Container</th>
+                                                        <th>No. BLDO</th>
+                                                        <th>Consignee</th>
                                                         <th>Ukuran Container</th>
+                                                        <th>Ex Vessel</th>
+                                                        <th>Remarks</th>
                                                         <th>Status Survey</th>
                                                         <th>Aksi</th>
                                                     </tr>
@@ -55,17 +59,19 @@
                                                 <tbody>
                                                     @foreach ($annimport_list as $data)
                                                         <tr>
+                                                            <td>{{ $data->customer_code }}</td>
                                                             <td>{{ $data->no_container }}</td>
-                                                            <td>{{ isset($data->jenis_container) ? $data->jenis_container : '-' }}
-                                                            </td>
-                                                            <td>{{ isset($data->ukuran_container) ? $data->ukuran_container : '-' }}
-                                                            </td>
+                                                            <td>{{ $data->no_bldo }}</td>
+                                                            <td>{{ isset($data->consignee) ? $data->consignee : '-' }}</td>
+                                                            <td>{{ isset($data->size_type) ? $data->size_type : '-' }}</td>
+                                                            <td>{{ $data->ex_vessel }}</td>
+                                                            <td>{{ $data->remarks }}</td>
                                                             <td>{{ $data->status_survey }}</td>
                                                             <td>
-                                                                <button type="button" class="btn btn-info btn-sm"
+                                                                <!-- <button type="button" class="btn btn-info btn-sm"
                                                                     data-toggle="modal"
                                                                     data-target="#editModal{{ $data->no_container }}"
-                                                                    data-no_container="{{ $data->no_container }}">Edit</button>
+                                                                    data-no_container="{{ $data->no_container }}">Edit</button> -->
                                                                 <!-- Tombol hapus di sini -->
                                                                 <form
                                                                     action="{{ route('annimport.destroy', $data->no_container) }}"
@@ -137,117 +143,69 @@
 
                                             </table>
                                         </div>
-                                        <ul class="pagination pagination-separate pagination-curved firstLast2-links">
-                                            <li class="page-item first disabled"><a href="#"
-                                                    class="page-link bg-light">First</a></li>
-                                            <li class="page-item prev disabled"><a href="#"
-                                                    class="page-link bg-light">Prev</a></li>
-                                            <li class="page-item active"><a href="#" class="page-link">1</a></li>
-                                            <li class="page-item"><a href="#" class="page-link">2</a></li>
-                                            <li class="page-item"><a href="#" class="page-link">3</a></li>
-                                            <li class="page-item"><a href="#" class="page-link">4</a></li>
-                                            <li class="page-item next"><a href="#" class="page-link">Next</a></li>
-                                            <li class="page-item last"><a href="#" class="page-link">Last</a></li>
-                                        </ul>
-                                        <div class="modal fade text-left" id="addNew" tabindex="-1" role="dialog"
-                                            aria-labelledby="myModalLabel1" aria-hidden="true">
-                                            <div class="modal-dialog modal-lg" role="document">
-                                                <div class="modal-content">
-                                                    <div class="modal-header bg-dark" style="border-radius:0px;">
-                                                        <h4 class="modal-title text-white" id="myModalLabel1">Add New
-                                                            Announcement Import</h4>
-                                                        <button type="button" class="close" data-dismiss="modal"
-                                                            aria-label="Close">
-                                                            <span aria-hidden="true">&times;</span>
-                                                        </button>
-                                                    </div>
-                                                    <div class="modal-body">
-                                                        <form class="form" action="{{ route('annimport.store') }}"
-                                                            method="POST">
-                                                            @csrf
-                                                            <div class="form-body">
-                                                                <div class="row">
-                                                                    <div class="col-md-6">
-                                                                        <div class="form-group">
-                                                                            <label for="no_container">Nomor
-                                                                                Container</label>
-                                                                            <input type="text" id="no_container"
-                                                                                class="form-control"
-                                                                                placeholder="masukkan nomor container"
-                                                                                name="no_container">
-                                                                        </div>
-                                                                    </div>
-                                                                    <div class="col-md-6">
-                                                                        <div class="form-group">
-                                                                            <label for="jenis_container">Jenis
-                                                                                Container</label>
-                                                                            <select
-                                                                                class="single-select-box selectivity-input"
-                                                                                id="jenis_container"
-                                                                                data-placeholder="No jenis container selected"
-                                                                                name="jenis_container">
-                                                                                <option value="">-- Pilih Jenis
-                                                                                    Container --</option>
-                                                                                @foreach ($container as $row)
-                                                                                    <option
-                                                                                        value="{{ $row->jenis_container }}">
-                                                                                        {{ $row->jenis_container }}
-                                                                                    </option>
-                                                                                @endforeach
-                                                                            </select>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="row">
-                                                                    <div class="col-md-6">
-                                                                        <div class="form-group">
-                                                                            <label for="ukuran_container">Ukuran
-                                                                                Container</label>
-                                                                            <select
-                                                                                class="single-select-box selectivity-input"
-                                                                                id="ukuran_container"
-                                                                                data-placeholder="No Ukuran container selected"
-                                                                                name="ukuran_container">
-                                                                                <option value="">-- Pilih Ukuran
-                                                                                    Container --</option>
-                                                                                @foreach ($container as $row)
-                                                                                    <option
-                                                                                        value="{{ $row->ukuran_container }}">
-                                                                                        {{ $row->ukuran_container }}
-                                                                                    </option>
-                                                                                @endforeach
-                                                                            </select>
-                                                                        </div>
-                                                                    </div>
-                                                                    <div class="col-md-6">
-                                                                        <div class="form-group">
-                                                                            <label for="status">Status Survey</label>
-                                                                            <select
-                                                                                class="single-select-box selectivity-input"
-                                                                                id="status"
-                                                                                data-placeholder="No tarif selected"
-                                                                                name="status_survey">
-                                                                                <option value="">-- Pilih Status --
-                                                                                </option>
-                                                                                <option value="OPEN">OPEN</option>
-                                                                                <option value="CLOSE">CLOSE</option>
-                                                                            </select>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                            <div class="modal-footer">
-                                                                <button type="button"
-                                                                    class="btn grey btn-outline-secondary"
-                                                                    data-dismiss="modal">Close</button>
-                                                                <button type="submit" class="btn btn-outline-dark">Save
-                                                                    changes</button>
-                                                            </div>
-                                                        </form>
-                                                    </div>
+                                        
+                                        <div class="modal fade" id="addNew" tabindex="-1" role="dialog" aria-labelledby="myModalLabel1" aria-hidden="true">
+                                        <div class="modal-dialog modal-lg" role="document">
+                                            <div class="modal-content">
+                                                <div class="modal-header bg-dark">
+                                                    <h4 class="modal-title text-white" id="myModalLabel1">Add New Announcement Import</h4>
+                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                        <span aria-hidden="true">&times;</span>
+                                                    </button>
                                                 </div>
+                                                <form class="form" action="{{ route('annimport.store') }}" method="POST">
+                                                    @csrf
+                                                    <div class="modal-body">
+                                                        <div class="form-group">
+                                                            <label for="no_container">Nomor Container</label>
+                                                            <input type="text" id="no_container" class="form-control" placeholder="Masukkan nomor container" name="no_container">
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-md-6">
+                                                                <div class="form-group">
+                                                                    <label for="jenis_container">Jenis Container</label>
+                                                                    <select class="form-control select2" id="jenis_container" name="jenis_container">
+                                                                        <option value="">-- Pilih Jenis Container --</option>
+                                                                        @foreach ($container as $row)
+                                                                            <option value="{{ $row->jenis_container }}">{{ $row->jenis_container }}</option>
+                                                                        @endforeach
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <div class="form-group">
+                                                                    <label for="jenis_container">Nama Container</label>
+                                                                    <select class="form-control select2" id="jenis_container" name="jenis_container">
+                                                                        <option value="">-- Pilih Nama Container --</option>
+                                                                        @foreach ($container as $row)
+                                                                            <option value="{{ $row->nama_container }}">{{ $row->nama_container }}</option>
+                                                                        @endforeach
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <div class="form-group">
+                                                                    <label for="ukuran_container">Ukuran Container</label>
+                                                                    <select class="form-control select2" id="ukuran_container" name="ukuran_container">
+                                                                        <option value="">-- Pilih Ukuran Container --</option>
+                                                                        @foreach ($container as $row)
+                                                                            <option value="{{ $row->ukuran_container }}">{{ $row->ukuran_container }}</option>
+                                                                        @endforeach
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Close</button>
+                                                        <button type="submit" class="btn btn-outline-dark">Save changes</button>
+                                                    </div>
+                                                </form>
                                             </div>
                                         </div>
+                                    </div>
+
 
                                         <!-- End Modal -->
 
@@ -300,15 +258,19 @@
         </div>
     </div>
     </div>
+        <!-- Tambahkan jQuery sebelum memuat skrip DataTables -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
 
-    {{-- <script>
-        $(document).ready(function() {
-            $('#editModal').on('show.bs.modal', function(event) {
-                var button = $(event.relatedTarget);
-                var no_container = button.data('no_container');
-                var modal = $(this);
-                modal.find('.modal-body #edit_annimport_id').val(no_container);
-            });
+    <!-- Inisialisasi DataTables -->
+    <script>
+    $(document).ready(function() {
+        $('#table-annimport').DataTable({
+            paging: true, // Aktifkan paging
+            pagingType: 'full_numbers', // Tipe tampilan tombol halaman
+            lengthMenu: [5, 10, 25, 50, 100], // Jumlah data yang ditampilkan per halaman
         });
-    </script> --}}
+    });
+    </script>
+   
 @endsection

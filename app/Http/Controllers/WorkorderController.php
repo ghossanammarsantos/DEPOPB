@@ -21,22 +21,20 @@ class WorkorderController extends Controller
     public function index()
     {
         $workorder_list = DB::table('work_order_new')->get();
-        // ->select('work_order.nomor_wo', 'work_order.tgl_wo', 'customer.nama_customer', 'work_order.jenis_pekerjaan', 'work_order.ket_pekerjaan', 'work_order.status_ab', 'work_order.status_gd', 'work_order.status_wo')
-        // ->join('customer', 'customer.kode_customer', '=', 'work_order.kode_customer')
-        // ->where('work_order.tgl_wo', '=', '2024-01-03')
-        // ->where('work_order.status_gd', '=', 'OPEN')
-        
-            
-
         $customer = DB::table('customer_new')->get();
         $kapal = DB::table('kapal_new')->get();
         $container = DB::table('container')->get();
-        $containerlist = DB::table('survey')->where('status_wo', 'OPEN')->get();
+        $containerInWoDetail = DB::table('wo_detail')->pluck('no_container')->toArray();
+
+        $containerlist = DB::table('surveyin')
+            ->where('status_wo', 'OPEN')
+            ->whereNotIn('no_container', $containerInWoDetail)
+            ->get();
         $gudang = DB::table('gudang')->get();
         $tarif = DB::table('tarif_depo')->get();
 
         
-        return view('admin/workorder/index', compact(
+        return view('admin.workorder.index', compact(
             'workorder_list',
             'customer',
             'kapal',
@@ -55,7 +53,29 @@ class WorkorderController extends Controller
      */
     public function create()
     {
-        //
+        $workorder_list = DB::table('work_order_new')->get();
+        $customer = DB::table('customer_new')->get();
+        $kapal = DB::table('kapal_new')->get();
+        $container = DB::table('container')->get();
+        $containerInWoDetail = DB::table('wo_detail')->pluck('no_container')->toArray();
+
+        // Ambil daftar no_container dari tabel surveyin yang status_wo nya 'OPEN' dan tidak ada di daftar containerInWoDetail
+        $containerlist = DB::table('surveyin')
+            ->where('status_wo', 'OPEN')
+            ->whereNotIn('no_container', $containerInWoDetail)
+        ->get();
+        $gudang = DB::table('gudang')->get();
+        $tarif = DB::table('tarif_depo')->get();
+
+        return view('admin.workorder.create', compact(
+            'workorder_list',
+            'customer',
+            'kapal',
+            'container',
+            'containerlist',
+            'gudang',
+            'tarif'
+        ));
     }
 
     /**
@@ -67,23 +87,31 @@ class WorkorderController extends Controller
     public function storedetail(Request $request)
     {
         foreach($request->no_container as $row){
-            $data_container = DB::table('survey')
+            $data_container = DB::table('surveyin')
                 ->where('no_container', $row)
                 ->first(); // Menggunakan first() karena hanya mengambil satu record
 
             if($data_container) {
                 // Ambil tarif dari tabel tarif berdasarkan kegiatan container
-                $tarif = DB::table('tarif_depo')
-                    ->where('nama_jasa', $data_container->kegiatan)
+                $a = explode(',', $data_container->kegiatan);
+                $total_tarif = 0;
+                foreach($a as $b){
+                    $tarif = DB::table('tarif_depo')
+                    ->where('nama_jasa', ltrim($b) )
                     ->value('tarif');
+                    $total_tarif = $total_tarif+$tarif;
+                }
+                /*$tarif = DB::table('tarif_depo')
+                    ->where('nama_jasa', $data_container->kegiatan)
+                    ->value('tarif');*/
 
                 $success = DB::table('wo_detail')->insert([
                     'no_container' => $data_container->no_container,
                     'nomor_wo' => $request->nomor_wo,
                     'jenis_container' => $data_container->jenis_container,
-                    'ukuran_container' => $data_container->ukuran_container,
+                    'size_type' => $data_container->size_type,
                     'kegiatan' => $data_container->kegiatan,
-                    'tarif' => $tarif, // Menggunakan tarif yang didapat dari tabel tarif
+                    'tarif' => $total_tarif, // Menggunakan tarif yang didapat dari tabel tarif
                 ]);
             } else {
                 // Tambahkan penanganan jika data tidak ditemukan
@@ -112,12 +140,18 @@ class WorkorderController extends Controller
 
         $set_time = Carbon::now()->setTimezone('Asia/Jakarta');
 
-        // Simpan data ke database
+        $user = Auth::user();
+        $author = $user->name;
+
         $success = DB::table('work_order_new')->insert([
             'nomor_wo' => $nomor_wo,
             'tgl_wo' => $request->tgl_wo,
             'nama_customer' => $request->nama_customer,
             'nama_kapal' => $request->nama_kapal,
+            'no_do' => $request->input("no_do"),
+            'voyage' => $request->input("voyage"),
+            'shipper' => $request->input("shipper"),
+            'author' => $author,
             'nama_gudang' => $request->nama_gudang,
             'set_time' => $set_time,
         ]);
@@ -141,7 +175,7 @@ class WorkorderController extends Controller
         $no_container = explode(',',$no_container);
         $items = array();
         foreach($no_container as $row){
-            $data_container = DB::table('survey')
+            $data_container = DB::table('surveyin')
             ->where('no_container', $row)
             ->get();
             $items[] = $data_container;
@@ -163,119 +197,26 @@ class WorkorderController extends Controller
 
     }
 
-
-    public function generatePDF($nomor_wo)
+    public function cetak_wo($nomor_wo)
     {
-        // Ambil data detail Work Order berdasarkan nomor work order
+
+        // Ambil data detail Work Order dengan join ke tabel surveyin untuk mendapatkan status_container
         $data_detail = DB::table('wo_detail')
-            ->where('nomor_wo', $nomor_wo)
-            ->get();
+        ->join('surveyin', 'wo_detail.no_container', '=', 'surveyin.no_container')
+        ->where('wo_detail.nomor_wo', $nomor_wo)
+        ->select('wo_detail.*', 'surveyin.status_container')
+        ->get();
 
         // Ambil data work_order termasuk tanggal dan nama pelanggan
         $work_order = DB::table('work_order_new')
-            ->where('nomor_wo', $nomor_wo)
-            ->first();
-
-        // Mulai pembuatan dokumen PDF dengan TCPDF
-        $pdf = new TCPDF('P', 'mm', 'A5', true, 'UTF-8', false);
-
-        // Set judul dokumen
-        $pdf->SetTitle('Invoice Pembayaran');
-
-        // Tambahkan halaman baru
-        $pdf->AddPage('P', 'A5');
-
-        // Buat konten HTML untuk PDF
-        $html = '<style>';
-        // Tambahkan gaya CSS untuk mempercantik tampilan
-        $html .= '.invoice-header { text-align: center; margin-bottom: 20px; }';
-        $html .= '.invoice-logo { width: 100px; margin: auto; }';
-        $html .= '.invoice-info { margin-top: 20px; }';
-        $html .= '.invoice-table { width: 100%; border-collapse: collapse; }';
-        $html .= '.invoice-table th, .invoice-table td { border: 1px solid #000; padding: 8px; }';
-        $html .= '</style>';
-
-        // Tambahkan header invoice
-        $html .= '<div class="invoice-header">';
-        $html .= '<img src="' . public_path('app-assets/images/logo/logo_perserobatam.png') . '" alt="Persero Batam" class="invoice-logo"><br>';
-        $html .= '<h2>Depo Container</h2>';
-        $html .= '</div>';
-
-        // Tambahkan info invoice
-        $html .= '<div class="invoice-info">';
-        $html .= '<p><strong>Pelanggan:</strong> ' . $work_order->nama_customer . '</p>';
-        $html .= '<p><strong>Tanggal:</strong> ' . $work_order->set_time . '</p>';
-        $html .= '</div>';
-
-         // Tambahkan barcode
-        $barcode = new DNS1D();
-        $barcode_image = $barcode->getBarcodePNG($nomor_wo, 'C128');
-        $html .= '<div style="text-align: center;"><img src="data:image/png;base64,' . $barcode_image . '" alt="barcode" style="width: 150px; height: auto;"></div>';
+        ->where('nomor_wo', $nomor_wo)
+        ->first();
         
-        // Tambahkan nomor WO di bawah barcode
-        $html .= '<div style="text-align: center;"><h5>' . $nomor_wo . '</h5></div>';
-
-        // Tambahkan tabel detail Work Order
-        $html .= '<table class="invoice-table">';
-        $html .= '<thead>';
-        $html .= '<tr>';
-        $html .= '<th>No. Container</th>';
-        $html .= '<th>Jenis Container</th>';
-        $html .= '<th>Ukuran Container</th>';
-        $html .= '<th>Kegiatan</th>';
-        $html .= '<th>Tarif</th>';
-        $html .= '</tr>';
-        $html .= '</thead>';
-        $html .= '<tbody>';
-
-        $total_harga = 0; // Inisialisasi total harga
-
-        foreach ($data_detail as $detail) {
-            $html .= '<tr>';
-            $html .= '<td>' . $detail->no_container . '</td>';
-            $html .= '<td>' . $detail->jenis_container . '</td>';
-            $html .= '<td>' . $detail->ukuran_container . '</td>';
-            $html .= '<td>' . $detail->kegiatan . '</td>';
-            $html .= '<td>' . $detail->tarif . '</td>';
-            $html .= '</tr>';
-
-            // Tambahkan tarif dari setiap detail ke total harga
-            $total_harga += $detail->tarif;
-        }
-
-        $html .= '</tbody>';
-        $html .= '<tfoot>';
-        $html .= '<tr>';
-        $html .= '<td colspan="4"><strong>Total Harga</strong></td>';
-        $html .= '<td>' . $total_harga . '</td>';
-        $html .= '</tr>';
-        $html .= '</tfoot>';
-        $html .= '</table>';
-
-        // Tambahkan nama dan tanda tangan
-        $html .= '<div class="signature">';
-        $html .= '<div style="float: right;">Diperiksa oleh,</div>';
-        $html .= '</div>';
-        $html .= '<div style="clear: both;"></div>';
-        $html .= '<div>';
-        $html .= '<div style="float: right;">(Nama Pemeriksa)</div>';
-        $html .= '</div>';
-        $html .= '<div style="clear: both;"></div>';
-
-        // Tambahkan konten HTML ke dalam dokumen
-        $pdf->writeHTML($html, true, false, true, false, '');
-
-        // Render PDF
-        $pdf->Output('invoice_work_order.pdf', 'I');
+        // Mengirimkan data ke tampilan blade 'cetak_sj'
+        return view('admin.workorder.cetak_wo', compact('data_detail', 'work_order'));
+        // echo json_encode($primover);
     }
-
     
-    
-
-    
-    
-    
-
     /**
      * Show the form for editing the specified resource.
      *

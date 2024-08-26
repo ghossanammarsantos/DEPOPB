@@ -11,7 +11,7 @@
                         <div class="col-md-12">
                             <div class="card">
                                 <div class="card-header bg-gradient-directional-info pl-2 pt-1 pb-1">
-                                    <h4 class="card-title text-white" id="basic-layout-form">Report by Customer</h4>
+                                    <h4 class="card-title text-white" id="basic-layout-form">Report Stock by Customer</h4>
                                 </div>
                                 <div class="card-content">
                                     <div class="card-body p-1">
@@ -26,7 +26,7 @@
                                             <tbody>
                                                 @foreach($reportsCustomer as $data)
                                                     <tr>
-                                                        <td>{{ $data->nama_customer }}</td>
+                                                        <td>{{ $data->consignee }}</td>
                                                         <td>{{ $data->jumlah_container }}</td>
                                                     </tr>
                                                 @endforeach

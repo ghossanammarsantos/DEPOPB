@@ -16,7 +16,7 @@
                                 <div class="card-content">
                                     <div class="card-body p-1">
                                         <div class="table-responsive">
-                                            <table class="table table-hover table-bordered">
+                                            <table id="table-pay" class="table table-hover table-bordered">
                                                 <thead class="thead-dark">
                                                     <tr>
                                                         <th>Nomor Payment</th>
@@ -24,8 +24,8 @@
                                                         <th>Nama Customer</th>
                                                         <th>Total Bayar</th>
                                                         <th>Metode Pembayaran</th>
-                                                    
                                                         <th>Waktu Pembayaran</th>
+                                                        <th>Cash Receipt</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -36,8 +36,14 @@
                                                             <td>{{ $payment->nama_customer }}</td>
                                                             <td>{{ $payment->total_payment }}</td>
                                                             <td>{{ $payment->payment_method }}</td>
-                                                    
                                                             <td>{{ $payment->created_at }}</td>
+                                                            <td>
+                                                                <button class="btn btn-black btn-sm">
+                                                                        <a class="fa fa-print" href="{{ route('payment.cetak_inv', ['nomor_wo' => $payment->nomor_wo]) }}">
+                                                                            Cetak INV
+                                                                        </a>
+                                                                </button>
+                                                            </td>
                                                         </tr>
                                                     @endforeach
                                                 </tbody>
@@ -52,4 +58,17 @@
             </div>
         </div>
     </div>
+        <!-- Tambahkan jQuery sebelum memuat skrip DataTables -->
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+<!-- Inisialisasi DataTables -->
+<script>
+    $(document).ready(function() {
+        $('#table-pay').DataTable({
+            paging: true, // Aktifkan paging
+            pagingType: 'full_numbers', // Tipe tampilan tombol halaman
+            lengthMenu: [5, 10, 25, 50, 100], // Jumlah data yang ditampilkan per halaman
+        });
+    });
+    </script>
 @endsection

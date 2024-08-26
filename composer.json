@@ -20,6 +20,7 @@
         "maatwebsite/excel": "^3.1",
         "milon/barcode": "^11.0",
         "simplesoftwareio/simple-qrcode": "^4.2",
+        "spatie/laravel-permission": "^5.11",
         "tecnickcom/tcpdf": "^6.7",
         "yajra/laravel-oci8": "^7.1"
     },

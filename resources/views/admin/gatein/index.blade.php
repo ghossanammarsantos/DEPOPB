@@ -24,12 +24,13 @@
                                         </div>
                                         <!-- <button type="button" class="btn btn-info btn-min-width mr-1 mb-1">Add New</button> -->
                                         <div class="table-responsive">
-                                            <table class="table table-hover table-bordered">
+                                            <table id="table-gatein" class="table table-hover table-bordered">
                                                 <thead class="thead-dark">
                                                     <tr>
                                                         <th>No. Container</th>
                                                         <th>Jenis Container</th>
                                                         <th>Ukuran Container</th>
+                                                        <th>No BL/DO</th>
                                                         <th>Waktu Gate In</th>
                                                         <th>PIC</th>
                                                     </tr>
@@ -38,10 +39,9 @@
                                                     @foreach ($gatein_list as $data)
                                                         <tr>
                                                             <td>{{ $data->no_container }}</td>
-                                                            <td>{{ isset($data->jenis_container) ? $data->jenis_container : '-' }}
-                                                            </td>
-                                                            <td>{{ isset($data->ukuran_container) ? $data->ukuran_container : '-' }}
-                                                            </td>
+                                                            <td>{{ isset($data->jenis_container) ? $data->jenis_container : '-' }}</td>
+                                                            <td>{{ isset($data->size_type) ? $data->size_type : '-' }}</td>
+                                                            <td>{{ $data->no_bldo }}</td>
                                                             <td>{{ $data->gatein_time }}</td>
                                                             <td>{{ $data->pic_gatein }}</td>
                                                         </tr>
@@ -49,18 +49,6 @@
                                                 </tbody>
                                             </table>
                                         </div>
-                                        <ul class="pagination pagination-separate pagination-curved firstLast2-links">
-                                            <li class="page-item first disabled"><a href="#"
-                                                    class="page-link bg-light">First</a></li>
-                                            <li class="page-item prev disabled"><a href="#"
-                                                    class="page-link bg-light">Prev</a></li>
-                                            <li class="page-item active"><a href="#" class="page-link">1</a></li>
-                                            <li class="page-item"><a href="#" class="page-link">2</a></li>
-                                            <li class="page-item"><a href="#" class="page-link">3</a></li>
-                                            <li class="page-item"><a href="#" class="page-link">4</a></li>
-                                            <li class="page-item next"><a href="#" class="page-link">Next</a></li>
-                                            <li class="page-item last"><a href="#" class="page-link">Last</a></li>
-                                        </ul>
                                         <div class="modal fade text-left" id="default" tabindex="-1" role="dialog"
                                             aria-labelledby="myModalLabel1" aria-hidden="true">
                                             <div class="modal-dialog modal-lg" role="document">
@@ -72,36 +60,34 @@
                                                             <span aria-hidden="true">&times;</span>
                                                         </button>
                                                     </div>
-                                                    <div class="modal-body">
-                                            <form id="addSurveyForm" method="post" action="{{ route('gatein.store') }}">
-                                            @csrf
-                                            <div class="form-group">
-                                                <label for="noContainerSelect">Pilih No. Container</label>
-                                                <select class="form-control" id="noContainerSelect" name="no_container">
-                                                  <option value="">--- Pilih No Container ---</option>
-                                                  @foreach ($ann_import as $data)
-                                                      @if (!$gatein_list->contains('no_container', $data->no_container))
-                                                          <option value="{{ $data->no_container }}">{{ $data->no_container }}</option>
-                                                      @endif
-                                                  @endforeach
-                                              </select>
-                                            </div>
-                                            <div class="form-group">
-                                                <label for="noContainerSelect">PIC</label>
-                                                <select class="form-control" id="noContainerSelect" name="pic_gatein">
-                                                    <option value="">--- Pilih PIC ---</option>
-                                                    <option value="Antonio">Antonio</option>
-                                                    <option value="Bagaskara">Bagaskara</option>
-                                                </select>
-                                            </div>
-                                            <button type="submit" class="btn btn-primary">Save</button>
-                                        </form>
+                                                        <div class="modal-body">
+                                                            <form id="addSurveyForm" method="post" action="{{ route('gatein.store') }}">
+                                                            @csrf
+                                                            <div class="form-group">
+                                                                <label for="noContainerSelect">Pilih No. Container</label>
+                                                                <select class="form-control" id="noContainerSelect" name="no_container">
+                                                                    <option value="">--- Pilih No Container ---</option>
+                                                                    @foreach ($ann_import as $data)
+                                                                        <option value="{{ $data->no_container }}">{{ $data->no_container }} - {{ $data->no_bldo }}</option>
+                                                                    @endforeach
+                                                                </select>
+                                                            </div>
+                                                            <div class="form-group">
+                                                                <label for="noContainerSelect">PIC</label>
+                                                                <select class="form-control" id="noContainerSelect" name="pic_gatein">
+                                                                    <option value="">--- Pilih PIC ---</option>
+                                                                    <option value="Alwi">Alwi</option>
+                                                                    <option value="Hasan">Hasan</option>
+                                                                    <option value="Hasan">Jaka</option>
+                                                                </select>
+                                                            </div>
+                                                            <button type="submit" class="btn btn-primary">Save</button>
+                                                        </form>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
-                                        <!-- End Modal -->
-                                        
+                                        <!-- End Modal -->  
                                     </div>
                                 </div>
                             </div>
@@ -112,4 +98,17 @@
         </div>
     </div>
   </div>
+    <!-- Tambahkan jQuery sebelum memuat skrip DataTables -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+<!-- Inisialisasi DataTables -->
+<script>
+    $(document).ready(function() {
+        $('#table-gatein').DataTable({
+            paging: true, // Aktifkan paging
+            pagingType: 'full_numbers', // Tipe tampilan tombol halaman
+            lengthMenu: [5, 10, 25, 50, 100], // Jumlah data yang ditampilkan per halaman
+        });
+    });
+    </script>
 @endsection

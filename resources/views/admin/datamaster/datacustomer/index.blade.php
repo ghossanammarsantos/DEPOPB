@@ -21,7 +21,7 @@
                       </div>
                     </div>
                     <div class="table-responsive">
-                        <table class="table table-hover table-bordered">
+                        <table id="table-cust" class="table table-hover table-bordered">
                             <thead class="thead-dark">
                                 <tr>
                                     <th>Kode Customer</th>
@@ -57,16 +57,6 @@
                             </tbody>
                         </table>
                     </div>
-                    <ul class="pagination pagination-separate pagination-curved firstLast2-links">
-                      <li class="page-item first disabled"><a href="#" class="page-link bg-light">First</a></li>
-                      <li class="page-item prev disabled"><a href="#" class="page-link bg-light">Prev</a></li>
-                      <li class="page-item active"><a href="#" class="page-link">1</a></li>
-                      <li class="page-item"><a href="#" class="page-link">2</a></li>
-                      <li class="page-item"><a href="#" class="page-link">3</a></li>
-                      <li class="page-item"><a href="#" class="page-link">4</a></li>
-                      <li class="page-item next"><a href="#" class="page-link">Next</a></li>
-                      <li class="page-item last"><a href="#" class="page-link">Last</a></li>
-                    </ul>
                     <div class="modal fade text-left" id="default" tabindex="-1" role="dialog" aria-labelledby="myModalLabel1" aria-hidden="true">
                         <div class="modal-dialog modal-lg" role="document">
                             <div class="modal-content">
@@ -194,4 +184,17 @@
         deleteForm.setAttribute('action', deleteUrl);
     }
 </script>
+    <!-- Tambahkan jQuery sebelum memuat skrip DataTables -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+<!-- Inisialisasi DataTables -->
+<script>
+    $(document).ready(function() {
+        $('#table-cust').DataTable({
+            paging: true, // Aktifkan paging
+            pagingType: 'full_numbers', // Tipe tampilan tombol halaman
+            lengthMenu: [5, 10, 25, 50, 100], // Jumlah data yang ditampilkan per halaman
+        });
+    });
+    </script>
 @endsection
