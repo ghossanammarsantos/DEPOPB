@@ -24,7 +24,7 @@ class MovementinoutController extends Controller
         ->get(['no_container']);
 
         return view('admin.movementinout.index', compact(
-            'datalist', 
+            'datalist',
             'datain',
             'dataout'
         ));
@@ -48,7 +48,7 @@ class MovementinoutController extends Controller
      */
     public function store(Request $request)
     {
-        
+
     }
 
 
@@ -68,6 +68,7 @@ class MovementinoutController extends Controller
             'surveyin.survey_time as surveyin_time',
             'surveyin.pic as surveyin_pic',
             'surveyin.bukti_photo as surveyin_photos', // pastikan field ini benar
+            'surveyin.foto_surat_jalan as foto_surat_jalan',
             'surveyout.surveyout_time as surveyout_time',
             'surveyout.pic_surveyout as surveyout_pic',
             'surveyout.bukti_photo as surveyout_photos', // pastikan field ini benar

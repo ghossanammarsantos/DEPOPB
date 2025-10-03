@@ -34,6 +34,7 @@
                                             </div>
                                         @endforeach
                                     </div>
+                                    <div id="monitoringYard"></div>
                                 </div>
                             </div>
                         </div>
@@ -135,8 +136,4 @@
     });
 </script>
 
-
-
-
 @endsection
-

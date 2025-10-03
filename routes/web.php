@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\UserListController;
+use Illuminate\Support\Facades\Auth;
 
 /*
 |--------------------------------------------------------------------------
@@ -32,47 +33,51 @@ Route::get('/auth/userlist', [UserListController::class, 'showUserList'])->name(
 
 Route::get('/admin/dashboard', 'DashboardController@index')->name('dashboard.index');
 
+Route::get('/admin/gatein/containers', 'GateinController@select2Containers')->name('gatein.select2');
 
-    //---MASTERDATA---//
-    Route::get('/admin/datamaster/datakapal', 'KapalController@index')->name('kapal.index');
-    Route::post('/admin/datamaster/datakapal', 'KapalController@store')->name('kapal.store');
-    Route::delete('/admin/datamaster/datakapal/{nama_kapal}', 'KapalController@destroy')->name('kapal.destroy');
+Route::put('/admin/annimport/{no_container}', 'AnnimportController@update')->name('annimport.update');
 
-    Route::get('/admin/datamaster/datagudang', 'GudangController@index')->name('gudang.index');
-    Route::post('/admin/datamaster/datagudang', 'GudangController@store')->name('gudang.store');
-    Route::delete('/admin/datamaster/datagudang/{nama_gudang}', 'GudangController@destroy')->name('gudang.destroy');
+//---MASTERDATA---//
+Route::get('/admin/datamaster/datakapal', 'KapalController@index')->name('kapal.index');
+Route::post('/admin/datamaster/datakapal', 'KapalController@store')->name('kapal.store');
+Route::delete('/admin/datamaster/datakapal/{nama_kapal}', 'KapalController@destroy')->name('kapal.destroy');
 
-    Route::get('/admin/datamaster/datacontainer', 'ContainerController@index')->name('container.index');
-    Route::post('/admin/datamaster/datacontainer', 'ContainerController@store')->name('container.store');
-    Route::delete('/admin/datamaster/datacontainer/{nama}', 'ContainerController@destroy')->name('container.destroy');
+Route::get('/admin/datamaster/datagudang', 'GudangController@index')->name('gudang.index');
+Route::post('/admin/datamaster/datagudang', 'GudangController@store')->name('gudang.store');
+Route::delete('/admin/datamaster/datagudang/{nama_gudang}', 'GudangController@destroy')->name('gudang.destroy');
 
-    Route::get('/admin/datamaster/datayard', 'YardController@index')->name('yard.index');
-    Route::post('/admin/datamaster/datayard', 'YardController@store')->name('yard.store');
+Route::get('/admin/datamaster/datacontainer', 'ContainerController@index')->name('container.index');
+Route::post('/admin/datamaster/datacontainer', 'ContainerController@store')->name('container.store');
+Route::delete('/admin/datamaster/datacontainer/{nama}', 'ContainerController@destroy')->name('container.destroy');
 
-    Route::get('/admin/datamaster/datacustomer', 'CustomerController@index')->name('customer.index');
-    Route::post('/admin/datamaster/datacustomer', 'CustomerController@store')->name('customer.store');
-    Route::delete('/admin/datamaster/datacustomer/{nama_customer}', 'CustomerController@destroy')->name('customer.destroy');
+Route::get('/admin/datamaster/datayard', 'YardController@index')->name('yard.index');
+Route::post('/admin/datamaster/datayard', 'YardController@store')->name('yard.store');
 
-    Route::get('/admin/datamaster/datatarif', 'TarifController@index')->name('tarif.index');
-    Route::post('/admin/datamaster/datatarif', 'TarifController@store')->name('tarif.store');
-    Route::delete('/admin/datamaster/datatarif/{nama_jasa}', 'TarifController@destroy')->name('tarif.destroy');
+Route::get('/admin/datamaster/datacustomer', 'CustomerController@index')->name('customer.index');
+Route::post('/admin/datamaster/datacustomer', 'CustomerController@store')->name('customer.store');
+Route::delete('/admin/datamaster/datacustomer/{nama_customer}', 'CustomerController@destroy')->name('customer.destroy');
 
-    Route::get('/admin/datamaster/datacedex', 'CedexController@index')->name('cedex.index');
-    Route::post('/admin/datamaster/datacedex', 'CedexController@store')->name('cedex.store');
-    Route::post('/admin/datamaster/datacedex/import-excel', 'CedexController@importExcel')->name('cedex.importExcel');
+Route::get('/admin/datamaster/datatarif', 'TarifController@index')->name('tarif.index');
+Route::post('/admin/datamaster/datatarif', 'TarifController@store')->name('tarif.store');
+Route::delete('/admin/datamaster/datatarif/{nama_jasa}', 'TarifController@destroy')->name('tarif.destroy');
 
-    Route::get('/admin/eor/editeordetail/{eor_code}', 'EstimateofrepairController@editeordetail')->name('eor.editeordetail');
-    Route::put('/admin/eor/updateeordetail/{eor_code}', 'EstimateofrepairController@updateeordetail')->name('eor.updateeordetail');
+Route::get('/admin/datamaster/datacedex', 'CedexController@index')->name('cedex.index');
+Route::post('/admin/datamaster/datacedex', 'CedexController@store')->name('cedex.store');
+Route::post('/admin/datamaster/datacedex/import-excel', 'CedexController@importExcel')->name('cedex.importExcel');
 
-    // Movement In/Out
-    Route::get('/admin/movementinout', 'MovementinoutController@index')->name('movementinout.index');
-    Route::get('/admin/movementinout/show/{kode_survey}', 'MovementinoutController@show')->name('movementinout.show');
-    
-    // Monitoring Yard
-    Route::get('/admin/monitoringyard', 'MonitoringyardController@index')->name('monitoringyard.index');
-    Route::get('/admin/monitoringyard/tierDetails', 'MonitoringYardController@tierDetails')->name('monitoringyard.tierDetails');
+Route::get('/admin/eor/editeordetail/{eor_code}', 'EstimateofrepairController@editeordetail')->name('eor.editeordetail');
+Route::put('/admin/eor/updateeordetail/{eor_code}', 'EstimateofrepairController@updateeordetail')->name('eor.updateeordetail');
 
-    Route::middleware(['auth', 'role:administrator'])->group(function () {
+// Movement In/Out
+Route::get('/admin/movementinout', 'MovementinoutController@index')->name('movementinout.index');
+Route::get('/admin/movementinout/show/{kode_survey}', 'MovementinoutController@show')->name('movementinout.show');
+
+// Monitoring Yard
+Route::get('/admin/monitoringyard', 'MonitoringyardController@index')->name('monitoringyard.index');
+Route::get('/admin/monitoringyard/tierDetails', 'MonitoringYardController@tierDetails')->name('monitoringyard.tierDetails');
+
+
+Route::middleware(['auth', 'role:administrator'])->group(function () {
     // Work Order
     Route::get('/admin/workorder', 'WorkorderController@index')->name('workorder.index');
     Route::get('/admin/workorder/create', 'WorkorderController@create')->name('workorder.create');
@@ -109,7 +114,7 @@ Route::get('/admin/dashboard', 'DashboardController@index')->name('dashboard.ind
     Route::post('/admin/eor/edit/{eor_code}', 'EstimateofrepairController@complete')->name('eor.complete');
     Route::post('/admin/eor/update/{eor_code}', 'EstimateofrepairController@update')->name('eor.update');
     Route::get('/admin/eor/cetak_eor/{eor_code}', 'EstimateofrepairController@cetak_eor')->name('eor.cetak_eor');
-    
+
     // Billing
     Route::get('/admin/billing', 'BillingController@index')->name('billing.index');
     Route::get('/admin/billing/searchWorkOrder/{nomor_wo}', 'BillingController@searchWorkOrder')->name('billing.searchWorkOrder');
@@ -122,6 +127,8 @@ Route::get('/admin/dashboard', 'DashboardController@index')->name('dashboard.ind
     // Gatein
     Route::get('/admin/gatein', 'GateinController@index')->name('gatein.index');
     Route::post('/admin/gatein', 'GateinController@store')->name('gatein.store');
+    Route::put('/admin/gatein/{id}', 'GateinController@update')->name('gatein.update');
+    Route::delete('/admin/gatein/{id}', 'GateinController@destroy')->name('gatein.destroy');
 
     // Gateout
     Route::get('/admin/gateout', 'GateoutController@index')->name('gateout.index');
@@ -129,6 +136,8 @@ Route::get('/admin/dashboard', 'DashboardController@index')->name('dashboard.ind
 
     // Report In
     Route::get('/admin/reportin', 'ReportinController@index')->name('reportin.index');
+
+
 
     // Report By Customer
     Route::get('/admin/reportcustomer', 'ReportcustomerController@index')->name('reportcustomer.index');
@@ -144,7 +153,6 @@ Route::middleware(['auth', 'role:surveyorin'])->group(function () {
     Route::get('/admin/surveyin/create', 'SurveyInController@create')->name('surveyin.create');
     Route::post('/admin/surveyin', 'SurveyInController@store_detail')->name('surveyin.store_detail');
     Route::get('/admin/surveyin/cetak_eir/{kode_survey}', 'SurveyInController@cetak_eir')->name('surveyin.cetak_eir');
-
 });
 
 Route::middleware(['auth', 'role:surveyorout'])->group(function () {
@@ -176,6 +184,10 @@ Route::middleware(['auth', 'role:adminops'])->group(function () {
     Route::post('/admin/annimport/import-excel', 'AnnimportController@importExcel')->name('annimport.importExcel');
     Route::post('/admin/annimport/{no_container}/update-status', 'AnnimportController@updateStatus')->name('annimport.updateStatus');
     Route::delete('/admin/annimport/{no_container}', 'AnnimportController@destroy')->name('annimport.destroy');
+
+    // Movement In/Out
+    Route::get('/admin/movementinout', 'MovementinoutController@index')->name('movementinout.index');
+    Route::get('/admin/movementinout/show/{kode_survey}', 'MovementinoutController@show')->name('movementinout.show');
 });
 
 Route::middleware(['auth', 'role:ops'])->group(function () {
@@ -187,7 +199,6 @@ Route::middleware(['auth', 'role:ops'])->group(function () {
     Route::post('/admin/eor/edit/{eor_code}', 'EstimateofrepairController@complete')->name('eor.complete');
     Route::post('/admin/eor/update/{eor_code}', 'EstimateofrepairController@update')->name('eor.update');
     Route::get('/admin/eor/cetak_eor/{eor_code}', 'EstimateofrepairController@cetak_eor')->name('eor.cetak_eor');
-
 });
 
 Route::middleware(['auth', 'role:chasier'])->group(function () {

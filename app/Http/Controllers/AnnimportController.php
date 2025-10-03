@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Imports\InReportSITCImport;
+use App\Imports\AnnImportUpload;
+use Illuminate\Validation\Rule;
 
 class AnnimportController extends Controller
 {
@@ -51,6 +53,8 @@ class AnnimportController extends Controller
         $no_bldo = $request->input('no_bldo');
         $size_type = $request->input('size_type');
         $ex_vessel = $request->input('ex_vessel');
+        $voyage = $request->input('voyage');
+        $tanggal_berthing = $request->input('tanggal_berthing');
         $consignee = $request->input('consignee');
         $remarks = $request->input('remarks');
 
@@ -60,6 +64,8 @@ class AnnimportController extends Controller
             'no_bldo' => $no_bldo,
             'size_type' => $size_type,
             'ex_vessel' => $ex_vessel,
+            'voyage' => $voyage,
+            'tanggal_berthing' => $tanggal_berthing,
             'consignee' => $consignee,
             'remarks' => $remarks,
             'status_survey' => "OPEN",
@@ -83,7 +89,11 @@ class AnnimportController extends Controller
     public function importExcel(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'excel_file' => 'required|file|mimes:xlsx,xls',
+            'excel_file' => 'required|file|mimes:xlsx,xls|max:51200',
+        ], [
+            'excel_file.required' => 'File Excel wajib diunggah.',
+            'excel_file.mimes'    => 'Format harus .xlsx atau .xls.',
+            'excel_file.max'      => 'Ukuran file maksimal 50MB.',
         ]);
 
         if ($validator->fails()) {
@@ -92,41 +102,29 @@ class AnnimportController extends Controller
 
         try {
             $file = $request->file('excel_file');
-
-            if ($file->isValid()) {
-                $data = \Excel::toArray([], $file);
-
-                if (!empty($data)) {
-                    $urutan = 0;
-                    foreach ($data[0] as $row) {
-                        if ($urutan > 0) {
-                            DB::table('ann_import')->insert([
-                                'customer_code' => $row[0],
-                                'no_container' => $row[1],
-                                'no_bldo' => $row[2],
-                                'size_type' => $row[3],
-                                'ex_vessel' => $row[4],
-                                'consignee' => $row[5],
-                                'remarks' => $row[6],
-                                'status_survey' => 'OPEN',
-                                'set_time' => now(),
-                            ]);
-                        }
-                        // dd($row[6]);
-                        $urutan++;
-                    }
-                }
-
-                return redirect()->route('annimport.index')->with('success', 'Data from Excel imported successfully.');
-            } else {
-                return redirect()->back()->with('error', 'Invalid file or file not found.');
+            if (!$file || !$file->isValid()) {
+                return back()->with('error', 'File tidak valid atau gagal diupload.');
             }
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'An error occurred while importing data from Excel. ' . $e->getMessage());
+
+            $import = new AnnImportUpload();
+            Excel::import($import, $file);
+
+            $summary = [
+                'sukses' => $import->inserted,
+                'gagal'  => count($import->failuresBag),
+                'detail' => $import->failuresBag,
+            ];
+
+            return redirect()
+                ->route('annimport.index')
+                ->with('import_summary', $summary)
+                ->with('success', "Import selesai. Berhasil: {$summary['sukses']}, Gagal: {$summary['gagal']}");
+
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Terjadi kesalahan saat import: '.$e->getMessage());
         }
     }
 
-   
     public function updateStatus(Request $request)
     {
         DB::table('ann_import')
@@ -159,16 +157,55 @@ class AnnimportController extends Controller
         //
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, $id)
+    public function update(Request $request, $no_container)
     {
-        //
+        $validated = $request->validate([
+            'customer_code'    => ['nullable', 'string', 'max:50'],
+            'no_container'     => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('ann_import', 'no_container')->ignore($no_container, 'no_container'),
+            ],
+            'no_bldo'          => ['nullable', 'string', 'max:50'],
+            'consignee'        => ['nullable', 'string', 'max:100'],
+            'size_type'        => ['nullable', 'string', 'max:20'],
+            'ex_vessel'        => ['nullable', 'string', 'max:100'],
+            'tanggal_berthing' => ['nullable', 'date'],
+            'remarks'          => ['nullable', 'string', 'max:255'],
+            'status_survey'    => ['required', 'in:OPEN,CLOSE'],
+        ]);
+
+        // nilai lama yang dipakai untuk WHERE (lebih akurat dari URL param)
+        $original = $request->input('original_no_container', $no_container);
+
+        // pastikan data ada
+        $exists = DB::table('ann_import')->where('no_container', $original)->first();
+        if (!$exists) {
+            return redirect()->route('annimport.index')->with('error', 'Data tidak ditemukan.');
+        }
+
+        $payload = [
+            'customer_code'    => $validated['customer_code'] ?? null,
+            'no_container'     => $validated['no_container'],
+            'no_bldo'          => $validated['no_bldo'] ?? null,
+            'consignee'        => $validated['consignee'] ?? null,
+            'size_type'        => $validated['size_type'] ?? null,
+            'ex_vessel'        => $validated['ex_vessel'] ?? null,
+            'tanggal_berthing' => $validated['tanggal_berthing'] ?? null,
+            'remarks'          => $validated['remarks'] ?? null,
+            'status_survey'    => $validated['status_survey'],
+            'set_time'         => now(),
+        ];
+
+        $affected = DB::table('ann_import')
+            ->where('no_container', $original) // target baris dengan nilai lama
+            ->update($payload);
+
+        // $affected bisa 0 kalau nilainya tidak berubah—tetap anggap sukses
+        return redirect()
+            ->route('annimport.index')
+            ->with('success', $affected ? 'Data berhasil diperbarui.' : 'Tidak ada perubahan data.');
     }
 
     /**

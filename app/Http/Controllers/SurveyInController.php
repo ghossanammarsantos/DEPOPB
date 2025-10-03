@@ -3,118 +3,68 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Http\File;
 use Illuminate\Support\Str;
-use DB;
+use Illuminate\Support\Facades\DB;
 
 class SurveyInController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
+    /** List Survey IN */
     public function index()
     {
-        $survey_list = DB::table('surveyin')->get();
-        $tarif_list = DB::table('tarif_depo')->get();
-        $gate_in = DB::table('gate_in')->get();
-        return view('admin.surveyin.index', compact('survey_list', 'tarif_list', 'gate_in'));
+        $survey_list = DB::table('surveyin')->orderByDesc('survey_time')->get();
+        $tarif_list  = DB::table('tarif_depo')->get();
+        $gate_in     = DB::table('gate_in')->get();
 
-        // return view('admin.survey.index', compact('surveydetail_list'));
+        return view('admin.surveyin.index', compact('survey_list', 'tarif_list', 'gate_in'));
     }
 
-
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
+    /** Form create Survey IN */
     public function create()
     {
-        $survey_list = DB::table('surveyin')->get();
-        $tarif_list = DB::table('tarif_depo')->get();
-        $tarif_lolo_list = DB::table('tarif_depo')
-        ->where('grup', 'LOLO')
-        ->get();
-        
-        $tarif_wash_list = DB::table('tarif_depo')
-        ->where('grup', 'WASH')
-        ->get();
+        // Jasa
+        $tarif_list          = DB::table('tarif_depo')->get();
+        $tarif_lolo_list     = DB::table('tarif_depo')->where('grup', 'LOLO')->get();
+        $tarif_wash_list     = DB::table('tarif_depo')->where('grup', 'WASH')->get();
+        $tarif_sweeping_list = DB::table('tarif_depo')->where('grup', 'SWEEPING')->get(); // dipakai di Blade
 
-        $tarif_storage_list = DB::table('tarif_depo')
-        ->where('grup', 'STORAGE')
-        ->get();
+        // CEDEX
+        $component = DB::table('cedex')->where('grup', 'Component')->get();
+        $damage    = DB::table('cedex')->where('grup', 'Damage')->get();
+        $repair    = DB::table('cedex')->where('grup', 'Repair')->get();
 
-        $component = DB::table('cedex')
-        ->where('grup', 'Component')
-        ->get();
+        // Kontainer yang boleh disurvey (OPEN+IN) dan belum ada di surveyin
+        $selected = DB::table('surveyin')->pluck('no_container')->toArray();
+        $gate_in  = DB::table('ann_import')
+            ->where('status_survey', 'OPEN')
+            ->where('status_gate', 'IN')
+            ->whereNotIn('no_container', $selected)
+            ->get();
 
-        $damage = DB::table('cedex')
-        ->where('grup', 'Damage')
-        ->get();
-
-        $repair = DB::table('cedex')
-        ->where('grup', 'Repair')
-        ->get();
-        // Ambil semua nomor kontainer yang sudah dipilih
-        $selected_containers = DB::table('surveyin')->pluck('no_container')->toArray();
-
-        $gate_in = DB::table('ann_import')
-        ->where('status_survey', 'OPEN')
-        ->where('status_gate', 'IN')
-        ->whereNotIn('no_container', $selected_containers)
-        ->get();
-        
-        $blocks = DB::table('yard')->select('block')->distinct()->get();
+        // Yard (untuk dropdown)
+        $blocks  = DB::table('yard')->select('block')->distinct()->get();
         $maxSlot = DB::table('yard')->max('slot');
-        $maxRow = DB::table('yard')->max('row2');
-        // Ambil tier yang sudah terisi untuk setiap kombinasi blok, slot, dan row
-        $occupiedTiers = DB::table('yard')
-            ->select('block', 'slot', 'row2', DB::raw('MAX(tier) as max_tier'))
-            ->groupBy('block', 'slot', 'row2')
-            ->get()
-            ->keyBy(function ($item) {
-                return $item->block . '_' . $item->slot . '_' . $item->row2;
-            });
+        $maxRow  = DB::table('yard')->max('row2');
 
-        // Ambil slot yang sudah terisi
+        // Occupancy (opsional, untuk JS filter)
         $occupiedSlots = DB::table('surveyin')
-            ->select('block', 'slot')
-            ->distinct()
-            ->get()
-            ->keyBy(function ($item) {
-                return $item->block . '_' . $item->slot;
-            });
+            ->select('block', 'slot')->distinct()->get()
+            ->keyBy(fn($i) => $i->block . '_' . $i->slot);
 
-        // Ambil row yang sudah terisi
         $occupiedRows = DB::table('surveyin')
-            ->select('block', 'slot', 'row2')
-            ->distinct()
-            ->get()
-            ->keyBy(function ($item) {
-                return $item->block . '_' . $item->slot . '_' . $item->row2;
-            });
+            ->select('block', 'slot', 'row2')->distinct()->get()
+            ->keyBy(fn($i) => $i->block . '_' . $i->slot . '_' . $i->row2);
 
-        // Ambil tier yang sudah terisi
         $occupiedTiers = DB::table('surveyin')
-            ->select('block', 'slot', 'row2', 'tier')
-            ->distinct()
-            ->get()
-            ->keyBy(function ($item) {
-                return $item->block . '_' . $item->slot . '_' . $item->row2 . '_' . $item->tier;
-            });
+            ->select('block', 'slot', 'row2', 'tier')->distinct()->get()
+            ->keyBy(fn($i) => $i->block . '_' . $i->slot . '_' . $i->row2 . '_' . $i->tier);
 
         return view('admin.surveyin.create', compact(
-            'survey_list',
-            'tarif_list', 
-            'tarif_lolo_list', 
-            'tarif_wash_list', 
-            'tarif_storage_list', 
+            'tarif_list',
+            'tarif_lolo_list',
+            'tarif_wash_list',
+            'tarif_sweeping_list',
             'gate_in',
             'component',
             'damage',
@@ -124,292 +74,293 @@ class SurveyInController extends Controller
             'maxRow',
             'occupiedTiers',
             'occupiedSlots',
-            'occupiedRows' 
+            'occupiedRows'
         ));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
+    /** Legacy store (tidak dipakai form ini, dibiarkan untuk kompatibilitas lama) */
     public function store(Request $request)
     {
         $no_container = $request->input('no_container');
         $status_survey = $request->input('status_survey');
-        $set_time = Carbon::now()->setTimezone('Asia/Jakarta');
 
-        $surveySuccess = DB::table('survey')->insert([
-            'no_container' => $request->input('no_container'),
-            'consignee' => $request->input('consignee'),
-            'ukuran_container' => $request->input('ukuran_container'),
-            'no_bldo' => $request->input('no_bldo'),
-            'no_truck' => $request->input('no_truck'),
-            'driver' => $request->input('driver'),
-            'status_survey' => $status_survey,
-            'set_time' => $set_time,
-            'created_at' => now(),
-            'updated_at' => now(),
+        $ok = DB::table('survey')->insert([
+            'no_container'    => $no_container,
+            'consignee'       => $request->input('consignee'),
+            'ukuran_container'=> $request->input('ukuran_container'),
+            'no_bldo'         => $request->input('no_bldo'),
+            'no_truck'        => $request->input('no_truck'),
+            'driver'          => $request->input('driver'),
+            'status_survey'   => $status_survey,
+            'set_time'        => DB::raw('SYSTIMESTAMP'),
+            'created_at'      => DB::raw('SYSTIMESTAMP'),
+            'updated_at'      => DB::raw('SYSTIMESTAMP'),
         ]);
 
-
-        if ($surveySuccess) {
-            // Update status kontainer di ann_import menjadi CLOSE
-            DB::table('ann_import')
-                ->where('no_container', $no_container)
+        if ($ok) {
+            DB::table('ann_import')->where('no_container', $no_container)
                 ->update(['status_survey' => 'CLOSE']);
-            
             return redirect()->route('annimport.index')->with('success', 'Data Survey berhasil ditambahkan dan status kontainer diperbarui');
-        } else {
-            return redirect()->back()->with('error', 'Gagal menambahkan data Survey');
         }
+        return back()->with('error', 'Gagal menambahkan data Survey');
     }
 
-    
-
+    /** Simpan Survey IN (route: surveyin.store_detail) */
     public function store_detail(Request $request)
     {
-        $data_survey = DB::table('surveyin')->orderBy('survey_time', 'desc')->first();
+        // Validasi minimal
+        // $request->validate([
+        //     'no_container'      => 'required',
+        //     'status_container'  => 'required|in:AV,DM',
+        //     'grade_container'   => 'nullable|in:A,B,C,D,E',
+        //     'bukti_photo.*'     => 'array',
+        //     'bukti_photo.*.*'   => 'file|mimes:jpg,jpeg,png|max:4096',
+        //     'foto_surat_jalan'  => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096',
+        // ]);
 
-        $last_sequence = 1;
-        if ($data_survey && $data_survey->survey_time) {
-            $last_sequence = intval(substr($data_survey->kode_survey, -3)) + 1;
-        }
-
-        $generate_kode = date('ymd') . sprintf('%03d', $last_sequence);
-        $kode_survey = 'EIRI-' . $generate_kode;
-
-        // Generate nomor eor in
-        $data_eor = DB::table('eor')->orderBy('survey_time', 'desc')->first();
-
-        $last_sequence = 1;
-        if ($data_eor && $data_eor->survey_time) {
-            $last_sequence = intval(substr($data_eor->eor_code, -3)) + 1;
-        }
-
-        $generate_kode = date('ymd') . sprintf('%03d', $last_sequence);
-        $eor_code = 'EOR-' . $generate_kode;
+        // Buat kode EIR & EOR berbasis kode terakhir (tanpa query tanggal) → aman Oracle
+        $kode_survey = $this->generateRunningCode('EIRI', 'surveyin', 'kode_survey');
+        $eor_code    = $this->generateRunningCode('EOR',  'eor',      'eor_code');
 
         $no_container = $request->input('no_container');
+
+        // Ambil data dari gate_in + ann_import (no_bldo, dll)
         $data_container = DB::table('gate_in')
-        ->join('ann_import', 'gate_in.no_container', '=', 'ann_import.no_container')
-        ->selectRaw('ROWIDTOCHAR(gate_in.rowid) as "rowid", gate_in.no_container, gate_in.jenis_container, gate_in.size_type, ann_import.no_bldo, gate_in.gatein_time, gate_in.pic_gatein')
-        ->where('gate_in.no_container', $no_container)
-        ->first();
-        
-        // Pengecekan apakah data_container ditemukan
+            ->join('ann_import', 'gate_in.no_container', '=', 'ann_import.no_container')
+            ->select(
+                'gate_in.no_container',
+                'gate_in.jenis_container',
+                'gate_in.size_type',
+                'ann_import.no_bldo',
+                'gate_in.gatein_time',
+                'gate_in.pic_gatein'
+            )
+            ->where('gate_in.no_container', $no_container)
+            ->first();
+
         if (!$data_container) {
-            return redirect()->back()->with('error', 'Data container tidak ditemukan');
+            // Beri hint apakah ada di salah satu tabel saja
+            $existAnn    = DB::table('ann_import')->where('no_container', $no_container)->exists();
+            $existGateIn = DB::table('gate_in')->where('no_container', $no_container)->exists();
+            $hint = $existAnn && !$existGateIn
+                ? 'No. ini ada di ann_import namun belum Gate IN. Buat Gate IN dulu.'
+                : 'Pastikan data ada di gate_in dan ann_import.';
+            return back()->with('error', 'Data container tidak ditemukan. ' . $hint)->withInput();
         }
 
-        $jenis_container = $data_container->jenis_container;
-        $size_type = $data_container->size_type;
-        $gatein_time = $data_container->gatein_time;
-        $pic_gatein = $data_container->pic_gatein;
-        $no_bldo = $data_container->no_bldo;
-        $status_container = $request->input('status_container');
-        $grade_container = $request->input('grade_container');
-        $kegiatan1 = $request->input('kegiatan1') ?? [];
-        $kegiatan2 = $request->input('kegiatan2') ?? [];
-        $kegiatan3 = $request->input('kegiatan3') ?? [];
-        $kegiatan = array_merge($kegiatan1, $kegiatan2, $kegiatan3);
+        // Data umum
+        $status_container = $request->input('status_container'); // AV / DM
+        $grade_container  = $request->input('grade_container');  // A/B/C/D/E
+        $kegiatan = array_merge(
+            $request->input('kegiatan1') ?? [],
+            $request->input('kegiatan2') ?? [],
+            $request->input('kegiatan3') ?? []
+        );
         $kegiatanString = implode(', ', $kegiatan);
-        $pic = $request->input('pic'); 
-        $survey_time = Carbon::now()->setTimezone('Asia/Jakarta');
-            // Additional data for yard monitoring
-        $block = $request->input('block');
-        $slot = $request->input('slot');
-        $row = $request->input('row2');
-        $tier = $request->input('tier');
+        $pic = Auth::check() ? Auth::user()->name : 'SYSTEM';
 
+        // Lokasi / teknis dari Blade
+        $block        = $request->input('block');
+        $slot         = $request->input('slot');
+        $row          = $request->input('row2');
+        $tier         = $request->input('tier');
+        $namaTrucking = $request->input('nama_trucking');
+        $no_truck     = $request->input('no_truck');
+        $driver       = $request->input('driver');
+        $sizze        = $request->input('sizze');       // sesuai Blade
+        $tare         = $request->input('tare');
+        $payload      = $request->input('payload');
+        $max_gross    = $request->input('max_gross');   // disimpan ke kolom 'maxgross'
+
+        // Upload files
         $bukti_photo_paths = [];
+        $path_surat_jalan  = null;
 
-        // Proses penyimpanan file
-        if ($request->hasFile('bukti_photo')) {
-            foreach ($request->file('bukti_photo') as $key => $value) {
-                $randomName =  Str::random(40) . '.' . $value->getClientOriginalExtension();
-                $destinationPath = public_path('surveyin_photo');
-                $value->move($destinationPath, $randomName);
-                $filePath = 'surveyin_photo/' . $randomName;
-                array_push($bukti_photo_paths, [$key => $filePath]);
-            }
+        // Foto surat jalan
+        if ($request->hasFile('foto_surat_jalan')) {
+            $file = $request->file('foto_surat_jalan');
+            $name = Str::random(40) . '.' . $file->getClientOriginalExtension();
+            $dest = public_path('surat_jalan_photo');
+            if (!is_dir($dest)) @mkdir($dest, 0777, true);
+            $file->move($dest, $name);
+            $path_surat_jalan = 'surat_jalan_photo/' . $name;
         }
 
-        $success = DB::table('surveyin')->insert([
-            'kode_survey' => $kode_survey,
-            'no_container' => $no_container,
-            'jenis_container' => $jenis_container,
-            'size_type' => $size_type,
-            'gatein_time' => $gatein_time,
-            'pic_gatein' => $pic_gatein,
-            'status_wo' => 'OPEN',
-            'status_container' => $status_container,
-            'grade_container' => $grade_container,
-            'no_bldo' => $no_bldo,
-            'no_truck' => $request->input('no_truck'),
-            'driver' => $request->input('driver'),
-            'kegiatan' => $kegiatanString,
-            'survey_time' => $survey_time,
-            'pic' => $pic,
-            'bukti_photo' => json_encode($bukti_photo_paths),
-            'block' => $block,
-            'slot' => $slot,
-            'row2' => $row,
-            'tier' => $tier 
-        ]);
+        if ($request->hasFile('bukti_photo')) {
+            foreach ($request->file('bukti_photo') as $posisi => $files) {
+                if (is_null($files)) {
+                    continue;
+                }
 
-        if ($success) {
-            $data_survey = DB::table('surveyin')
-                ->where('kode_survey', $kode_survey)
-                ->first();
-            
-            $survey_time = Carbon::now()->setTimezone('Asia/Jakarta');
-            DB::table('ann_import')
-                ->where('no_container', $no_container)
-                ->update(['status_survey' => 'CLOSE',
-                            'survey_time' => $survey_time,
-            ]);
+                // Jika single file (karena Blade tanpa []), bungkus jadi array
+                $files = is_array($files) ? $files : [$files];
 
-            if (is_array($request->status)) {
-                foreach ($request->status as $row) {
-                    DB::table('survey_detail')->insert([
-                        'kode_survey' => $kode_survey,
-                        'keadaan' => $row,
-                        'set_time' => now(),
-                        'no_container' => $no_container,
-                    ]);
+                $paths = [];
+                foreach ($files as $f) {
+                    if (!$f || !$f->isValid()) continue;
+
+                    $name = (string) \Illuminate\Support\Str::uuid() . '.' . strtolower($f->getClientOriginalExtension());
+                    $dest = public_path("surveyin_photo/{$kode_survey}/{$posisi}");
+                    if (!is_dir($dest)) @mkdir($dest, 0777, true);
+
+                    $f->move($dest, $name);
+                    $paths[] = "surveyin_photo/{$kode_survey}/{$posisi}/{$name}";
+                }
+
+                if (!empty($paths)) {
+                    $bukti_photo_paths[$posisi] = $paths;
                 }
             }
-            
-            if ($status_container == 'DM') {
-                $this->insertIntoEorTable($data_container, $request, $eor_code, $kode_survey);
-                $this->insertIntoEorDetailTable($data_container, $request, $eor_code, $kode_survey);
+        }
+
+        DB::beginTransaction();
+        try {
+            // Insert SURVEYIN
+            DB::table('surveyin')->insert([
+                'kode_survey'      => $kode_survey,
+                'no_container'     => $data_container->no_container,
+                'jenis_container'  => $data_container->jenis_container,
+                'size_type'        => $data_container->size_type,
+                'gatein_time'      => $data_container->gatein_time,
+                'pic_gatein'       => $data_container->pic_gatein,
+                'status_wo'        => 'OPEN',
+                'status_container' => $status_container,
+                'grade_container'  => $grade_container,
+                'no_bldo'          => $data_container->no_bldo,
+                'no_truck'         => $no_truck,
+                'driver'           => $driver,
+                'kegiatan'         => $kegiatanString,
+                'survey_time'      => DB::raw('SYSTIMESTAMP'),
+                'pic'              => $pic,
+                'bukti_photo'      => json_encode($bukti_photo_paths),
+                // Yard
+                'block'            => $block,
+                'slot'             => $slot,
+                'row2'             => $row,
+                'tier'             => $tier,
+                // Ekstra teknis
+                'nama_trucking'    => $namaTrucking,
+                'foto_surat_jalan' => $path_surat_jalan,
+                'sizze'            => $sizze,
+                'tare'             => $tare,
+                'payload'          => $payload,
+                'maxgross'         => $max_gross,
+            ]);
+
+            // Update ann_import → CLOSE + timestamp
+            DB::table('ann_import')
+                ->where('no_container', $no_container)
+                ->update([
+                    'status_survey' => 'CLOSE',
+                    'survey_time'   => DB::raw('SYSTIMESTAMP'),
+                ]);
+
+            // Jika DM → buat EOR header (+ detail bila ada input)
+            if ($status_container === 'DM') {
+                $this->insertIntoEorTable($data_container, $eor_code, $kode_survey, $pic);
+
+                // Detail hanya jika ada isian wajib
+                if ($request->filled('component') || $request->filled('damage') || $request->filled('repair')) {
+                    $this->insertIntoEorDetailTable($request, $eor_code, $kode_survey, $data_container->no_container);
+                }
             }
 
+            DB::commit();
             return redirect()->route('surveyin.index')->with('success', 'Data Survey berhasil ditambahkan');
-        } else {
-            return redirect()->back()->with('error', 'Gagal menambahkan data Survey');
-        }               
+        } catch (\Throwable $e) {
+            return json_encode([
+                'data' => $request->all(),
+                'error' => $e->getMessage()
+            ]);
+            // DB::rollBack();
+            // return back()->with('error', 'Gagal menambahkan data Survey: ' . $e->getMessage())->withInput();
+        }
     }
 
-    private function insertIntoEorTable($data_container, $request, $eor_code, $kode_survey)
+    /** Buat EOR header */
+    private function insertIntoEorTable($data_container, string $eor_code, string $kode_survey, string $pic_survey): void
     {
         DB::table('eor')->insert([
-            'eor_code' => $eor_code,
-            'kode_survey' => $kode_survey,
+            'eor_code'     => $eor_code,
+            'kode_survey'  => $kode_survey,
             'no_container' => $data_container->no_container,
-            'size_type' => $data_container->size_type,
-            'gatein_time' => $data_container->gatein_time,
-            'pic_gatein' => $data_container->pic_gatein,
-            'no_bldo' => $request->input('no_bldo'),
-            'vessel' => $request->input('vessel'),
-            'voyage' => $request->input('voyage'),
-            'shipper' => $request->input('shipper'),
-            'estimate_date' => Carbon::parse($request->input('estimate_date'))->format('Y-m-d H:i:s'),
-            'survey_time' => Carbon::now()->setTimezone('Asia/Jakarta'),
-            'pic_survey' => $request->input('pic'),
+            'size_type'    => $data_container->size_type,
+            'gatein_time'  => $data_container->gatein_time,
+            'pic_gatein'   => $data_container->pic_gatein,
+            'no_bldo'      => $data_container->no_bldo,
+            'survey_time'  => DB::raw('SYSTIMESTAMP'),
+            'pic_survey'   => $pic_survey,
+            // Kolom lain (vessel, voyage, estimate_date) akan diisi di modul EOR lanjutan
         ]);
     }
 
-    private function insertIntoEorDetailTable($data_container, $request, $eor_code, $kode_survey)
+    /** Buat EOR detail (opsional bila ada isian) */
+    private function insertIntoEorDetailTable(Request $request, string $eor_code, string $kode_survey, string $no_container): void
     {
-        // Ambil nilai dari request
-        $material_cost = $request->input('material_cost');
-        $labour_cost = $request->input('labour_cost');
-        $qty = $request->input('qty');
+        $material = (float) ($request->input('material_cost') ?? 0);
+        $labour   = (float) ($request->input('labour_cost') ?? 0);
+        $qty      = (float) ($request->input('qty') ?? 0);
+        $total    = ($material + $labour) * $qty;
 
-        // Hitung total_cost
-        $total_cost = ($material_cost + $labour_cost) * $qty;
-
-        // Insert ke tabel eor_detail
         DB::table('eor_detail')->insert([
-            'eor_code' => $eor_code,
-            'kode_survey' => $kode_survey,
-            'no_container' => $data_container->no_container,
-            'component' => $request->input('component'),
-            'location' => $request->input('location'),
-            'damage' => $request->input('damage'),
-            'repair' => $request->input('repair'),
-            'size_repair' => $request->input('size_repair'),
-            'qty' => $qty,
-            'manhour' => $request->input('manhour'),
-            'wh' => $request->input('wh'),
-            'labour_cost' => $labour_cost,
-            'material_cost' => $material_cost,
-            'total_cost' => $total_cost,
+            'eor_code'     => $eor_code,
+            'kode_survey'  => $kode_survey,
+            'no_container' => $no_container,
+            'component'    => $request->input('component'),
+            'location'     => $request->input('location'),
+            'damage'       => $request->input('damage'),
+            'repair'       => $request->input('repair'),
+            'size_repair'  => $request->input('size_repair'),
+            'qty'          => $qty,
+            'manhour'      => $request->input('manhour'),
+            'wh'           => $request->input('wh'),
+            'labour_cost'  => $labour,
+            'material_cost'=> $material,
+            'total_cost'   => $total,
         ]);
     }
 
-    /**
-     * Import data from Excel file.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
 
-    public function cetak_eir($kode_survey)
+    public function cetak_eir(string $kode_survey)
     {
+        $survey = DB::table('surveyin as s')
+            ->leftJoin('ann_import as a', 's.no_container', '=', 'a.no_container')
+            ->where('s.kode_survey', $kode_survey)
+            ->select('s.*', 'a.ex_vessel', 'a.customer_code')   // <— perbaikan di sini
+            // ->selectRaw('s.*, a.ex_vessel, a.customer_code')  // alternatif pakai raw
+            ->first();
 
-        // Ambil data detail surveyin dengan join ke ann_import untuk mendapatkan ex_vessel dan code_customer
-        $survey = DB::table('surveyin')
-        ->join('ann_import', 'surveyin.no_container', '=', 'ann_import.no_container')
-        ->select('surveyin.*', 'ann_import.ex_vessel', 'ann_import.customer_code')
-        ->where('surveyin.kode_survey', $kode_survey)
-        ->first();
-        $barcodeeirin = $this->generateBarcodeHTML($survey->kode_survey);
-        // Mengirimkan data ke tampilan blade 'cetak_sj'
+        if (!$survey) {
+            return redirect()
+                ->route('surveyin.index')
+                ->with('error', 'Data Survey tidak ditemukan');
+        }
+
         return view('admin.surveyin.cetak_eir', compact('survey'));
-        // echo json_encode($primover);
-    }
-    
-    private function generateBarcodeHTML($kode_survey)
-    {
-        $barcodeHTML = '<barcode code="' . $kode_survey . '" type="C128" />';
-        return $barcodeHTML;
-    }
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
-    {
-        //
-    }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, $id)
-    {
-        //
-    }
+    public function show($id) {}
+    public function edit($id) {}
+    public function update(Request $request, $id) {}
+    public function destroy($id) {}
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
+    /** Helper: generate kode running EIRI/EOR berbasis record terakhir */
+    private function generateRunningCode(string $prefix, string $table, string $codeColumn): string
     {
-        //
+        $latest = DB::table($table)->select($codeColumn)->orderByDesc($codeColumn)->first();
+        $today  = date('ymd');
+
+        if (!$latest || empty($latest->{$codeColumn})) {
+            return $prefix . '-' . $today . '001';
+        }
+
+        $code = $latest->{$codeColumn};            // contoh: EIRI-250930007
+        $datePart = substr($code, 5, 6);           // 250930
+        $seqPart  = (int) substr($code, -3);       // 7
+
+        $nextSeq = ($datePart === $today) ? ($seqPart + 1) : 1;
+
+        return $prefix . '-' . $today . sprintf('%03d', $nextSeq);
     }
 }

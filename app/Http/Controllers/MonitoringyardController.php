@@ -41,6 +41,21 @@ class MonitoringyardController extends Controller
         return response()->json($tierDetails);
     }
     
+    public function getMonitoringYard($block, $slot, $row, $tier)
+    {
+        // Ambil data monitoring yard berdasarkan block, slot, row, dan tier
+        $monitoringYardData = DB::table('yard')
+            ->where('block', $block)
+            ->where('slot', $slot)
+            ->where('row2', $row)
+            ->where('tier', $tier)
+            ->get();
+
+        // Render view dengan data yang diambil
+        $html = view('admin.monitoringyard.monitoring', compact('monitoringYardData'))->render();
+        
+        return response()->json(['html' => $html]);
+    }
 
     /**
      * Show the form for creating a new resource.

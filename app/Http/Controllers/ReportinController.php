@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Carbon\Carbon;
 
 class ReportinController extends Controller
 {
@@ -15,39 +17,48 @@ class ReportinController extends Controller
      */
     public function index()
     {
-        // Ambil data container yang sudah masuk survei beserta jumlahnya
+        // =========================
+        // 1) Report Stock In (size_type, total, teus)
+        // =========================
         $reportin = DB::table('gate_in')
-        ->select('gate_in.size_type', DB::raw('COUNT(gate_in.no_container) as total'))
-        ->leftJoin('gate_out', 'gate_in.no_container', '=', 'gate_out.no_container')
-        ->leftJoin('surveyout', 'gate_in.no_bldo', '=', 'surveyout.no_bldo')
-        ->whereNull('gate_out.no_container')
-        ->whereNull('surveyout.no_bldo')
-        ->groupBy('gate_in.size_type')
-        ->get();
+            ->select('gate_in.size_type', DB::raw('COUNT(gate_in.no_container) as total'))
+            ->leftJoin('gate_out', 'gate_in.no_container', '=', 'gate_out.no_container')
+            ->leftJoin('surveyout', 'gate_in.no_bldo', '=', 'surveyout.no_bldo')
+            ->whereNull('gate_out.no_container')
+            ->whereNull('surveyout.no_bldo')
+            ->groupBy('gate_in.size_type')
+            ->get();
 
-        // Hitung jumlah TEUs untuk reportin
+        // Hitung TEUs sederhana (20GP = 1 TEU, 40HC = 2 TEUs; lainnya 0 / sesuaikan jika perlu)
         $reportin->each(function ($item) {
-            $item->teus = ($item->size_type === '20GP') ? $item->total * 1 : ($item->size_type === '40HC' ? $item->total * 2 : 0);
+            $item->teus = ($item->size_type === '20GP')
+                ? $item->total * 1
+                : (($item->size_type === '40HC') ? $item->total * 2 : 0);
         });
 
-        // Mengambil data customer dan jumlah container per customer
+        // =========================
+        // 2) Report Stock by Customer (consignee, 20GP, 40HC, TEUs)
+        // =========================
         $reportsCustomer = DB::table('surveyin')
-        ->join('ann_import', 'ann_import.no_container', '=', 'surveyin.no_container')
-        ->leftJoin('gate_out', 'surveyin.no_container', '=', 'gate_out.no_container')
-        ->leftJoin('surveyout', 'surveyin.no_bldo', '=', 'surveyout.no_bldo')
-        ->whereNull('gate_out.no_container')
-        ->whereNull('surveyout.no_bldo')
-        ->select('ann_import.consignee', 'surveyin.size_type', DB::raw('COUNT(DISTINCT surveyin.no_container) as jumlah_container'))
-        ->groupBy('ann_import.consignee', 'surveyin.size_type')
-        ->get();
+            ->join('ann_import', 'ann_import.no_container', '=', 'surveyin.no_container')
+            ->leftJoin('gate_out', 'surveyin.no_container', '=', 'gate_out.no_container')
+            ->leftJoin('surveyout', 'surveyin.no_bldo', '=', 'surveyout.no_bldo')
+            ->whereNull('gate_out.no_container')
+            ->whereNull('surveyout.no_bldo')
+            ->select(
+                'ann_import.consignee',
+                'surveyin.size_type',
+                DB::raw('COUNT(DISTINCT surveyin.no_container) as jumlah_container')
+            )
+            ->groupBy('ann_import.consignee', 'surveyin.size_type')
+            ->get();
 
-        // Hitung jumlah container untuk setiap consignee dan size_type
         $reportsCustomerTeus = $reportsCustomer->groupBy('consignee')->map(function ($items, $consignee) {
             $result = [
                 'consignee' => $consignee,
                 'jumlah_20gp' => 0,
                 'jumlah_40hc' => 0,
-                'teus' => 0
+                'teus' => 0,
             ];
             foreach ($items as $item) {
                 if ($item->size_type === '20GP') {
@@ -61,12 +72,89 @@ class ReportinController extends Controller
             return (object) $result;
         })->values();
 
+        // =========================
+        // 3) Container Masuk per Hari (Detail Survey In)
+        // =========================
+        // Daftar kolom eksplisit dari surveyin (sesuai skema yang kamu kirim)
+        $surveyinColumns = [
+            'NO_CONTAINER',
+            'JENIS_CONTAINER',
+            'SIZE_TYPE',
+            'SURVEY_TIME',
+            'STATUS_WO',
+            'KEGIATAN1',
+            'PIC',
+            'STATUS_CONTAINER',
+            'GRADE_CONTAINER',
+            'PIC_GATEIN',
+            'GATEIN_TIME',
+            'STATUS_GATEIN',
+            'STATUS_GATEOUT',
+            'GATEOUT_TIME',
+            'NO_TRUCK',
+            'DRIVER',
+            'NO_BLDO',
+            'KEGIATAN2',
+            'KEGIATAN',
+            'KODE_SURVEY',
+            'BUKTI_PHOTO',
+            'BLOCK',
+            'SLOT',
+            'ROW2',
+            'TIER',
+            'PAYLOAD',
+            'TARE',
+            'MAXGROSS',
+            'SIZZE',
+            'FOTO_SURAT_JALAN',
+        ];
 
-        // Tampilkan halaman "Report In" dengan data containers
+        // Build select dengan alias lowercase agar konsisten dipakai di Blade
+        $selectColumns = array_map(function ($c) {
+            return DB::raw("surveyin.$c as " . Str::lower($c));
+        }, $surveyinColumns);
+
+        // Ambil data surveyin yang belum gate out & belum surveyout
+        $surveyInRaw = DB::table('surveyin')
+            ->leftJoin('gate_out', 'surveyin.no_container', '=', 'gate_out.no_container')
+            ->leftJoin('surveyout', 'surveyin.no_bldo', '=', 'surveyout.no_bldo')
+            ->whereNull('gate_out.no_container')
+            ->whereNull('surveyout.no_bldo')
+            ->select($selectColumns)
+            // Urutan: coba berdasarkan SURVEY_TIME lalu GATEIN_TIME (jika string, urutan lexicographic)
+            ->orderBy('surveyin.SURVEY_TIME', 'desc')
+            ->orderBy('surveyin.GATEIN_TIME', 'desc')
+            ->get();
+
+        // Group by tanggal (pakai SURVEY_TIME, fallback ke GATEIN_TIME)
+        $surveyInPerDay = $surveyInRaw->groupBy(function ($row) {
+            $ts = $row->survey_time ?? $row->gatein_time ?? null;
+
+            if (!$ts) {
+                return 'Tanpa Tanggal';
+            }
+
+            try {
+                // Carbon::parse akan mencoba string/timestamp
+                return Carbon::parse($ts)->format('Y-m-d');
+            } catch (\Throwable $e) {
+                // Jika bukan format tanggal valid
+                return 'Tanpa Tanggal';
+            }
+        });
+
+        // Simpan daftar kolom (lowercase) untuk header tabel di Blade
+        $surveyinColumnsLower = array_map(fn ($c) => Str::lower($c), $surveyinColumns);
+
+        // =========================
+        // Return view
+        // =========================
         return view('admin.reportin.index', compact(
             'reportin',
             'reportsCustomer',
             'reportsCustomerTeus',
+            'surveyInPerDay',
+            'surveyinColumnsLower',
         ));
     }
 
