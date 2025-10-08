@@ -9,116 +9,127 @@ use Illuminate\Support\Facades\Auth;
 
 class GateoutController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
-        // Ambil data pembayaran yang belum digate out
-        $gateout_list = DB::table('gate_out')->get();
-        $datagate = DB::table('surveyout')
-        ->where('status_wo', 'CLOSE')
-        ->get(['no_container']);
+        // Tabel list gate out yang sudah terjadi (tampilkan di data table)
+        $gateout_list = DB::table('gate_out')
+            ->orderByDesc('gateout_time')
+            ->get();
 
-        return view('admin.gateout.index', compact(
-            'gateout_list', 
-            'datagate'
-        ));
+        return view('admin.gateout.index', compact('gateout_list'));
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
+     * Endpoint Select2: ambil kontainer dari ann_import
+     * Filter: status_surveyout = CLOSE dan status_gateout = OPEN
+     * Optional search: q
+     * Pagination: page (default 1), perPage 20
      */
-    public function create()
+    public function select2Containers(Request $request)
     {
-        //
+        $q       = trim($request->get('q', ''));
+        $page    = max(1, (int) $request->get('page', 1));
+        $perPage = 20;
+
+        $base = DB::table('ann_import')
+            ->select('no_container', 'size_type', 'no_bldo')
+            ->where('status_surveyout', 'CLOSE')
+            ->where('status_gateout', 'OPEN');
+
+        if ($q !== '') {
+            $base->where(function ($w) use ($q) {
+                $like = "%{$q}%";
+                $w->where('no_container', 'LIKE', $like)
+                    ->orWhere('no_bldo', 'LIKE', $like)
+                    ->orWhere('size_type', 'LIKE', $like);
+            });
+        }
+
+        $total = $base->count();
+
+        $rows = $base
+            ->offset(($page - 1) * $perPage)
+            ->limit($perPage)
+            ->get();
+
+        $items = $rows->map(function ($r) {
+            $label = $r->no_container;
+            // Tambahkan info pendukung biar operator mudah cek
+            if (!empty($r->size_type) || !empty($r->no_bldo)) {
+                $label .= ' — ' . trim(($r->size_type ?? '') . ' ' . ($r->no_bldo ?? ''));
+            }
+            return [
+                'id'   => $r->no_container,
+                'text' => $label,
+            ];
+        });
+
+        $more = ($page * $perPage) < $total;
+
+        return response()->json([
+            'items' => $items,
+            'more'  => $more,
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
-        $no_container = $request->input('no_container');
-
-        // Periksa apakah nomor kontainer sudah ada di tabel WO_DETAIL dan sudah dibayar di PAYMENTS
-        $isPaid = DB::table('wo_detail')
-            ->join('payments', 'wo_detail.nomor_wo', '=', 'payments.nomor_wo')
-            ->where('wo_detail.no_container', $no_container)
-            ->where('payments.status', 'PAID') // Misalnya STATUS_BAYAR digunakan untuk menandai pembayaran sudah dilakukan
-            ->exists();
-
-        if (!$isPaid) {
-            return redirect()->back()->with('error', 'Nomor kontainer belum dibayar.');
-        }
-
-        // Simpan data gate out ke dalam tabel gate_out
-        $pic_gateout = $request->input('pic_gateout');
-        $gateout_time = Carbon::now()->setTimezone('Asia/Jakarta');
-
-        $gateout = DB::table('gate_out')->insert([
-            'no_container' => $no_container,
-            'pic_gateout' => $pic_gateout,
-            'gateout_time' => $gateout_time,
+        $validated = $request->validate([
+            'no_container' => 'required|string',
         ]);
 
-        if ($gateout) {
-            return redirect()->back()->with('success', 'Gate Out berhasil ditambahkan.');
-        } else {
-            return redirect()->back()->with('error', 'Gagal menambahkan data Gate Out.');
+        $no_container = $validated['no_container'];
+        $pic_gateout  = Auth::user()->name ?? 'SYSTEM';
+
+        // Pastikan kontainer memang eligible: CLOSE (surveyout) & OPEN (gateout)
+        $eligible = DB::table('ann_import')
+            ->where('no_container', $no_container)
+            ->where('status_surveyout', 'CLOSE')
+            ->where('status_gateout', 'OPEN')
+            ->exists();
+
+        if (!$eligible) {
+            return back()->with('error', 'Kontainer tidak eligible untuk Gate Out (cek status_surveyout/status_gateout).')->withInput();
         }
-    }
+
+        // (Opsional) Pastikan sudah dibayar — kalau tidak dipakai, silakan dihapus blok ini
+        // $isPaid = DB::table('wo_detail')
+        //     ->join('payments', 'wo_detail.nomor_wo', '=', 'payments.nomor_wo')
+        //     ->where('wo_detail.no_container', $no_container)
+        //     ->where('payments.status', 'PAID')
+        //     ->exists();
+
+        // if (!$isPaid) {
+        //     return back()->with('error', 'Nomor kontainer belum dibayar.')->withInput();
+        // }
 
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
-    }
+        $gateout_time = Carbon::now()->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s');
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
-    {
-        //
-    }
+        DB::beginTransaction();
+        try {
+            DB::table('gate_out')->insert([
+                'no_container' => $no_container,
+                'pic_gateout'  => $pic_gateout,
+                'gateout_time' => $gateout_time,
+                // 'created_by'   => Auth::user()->name ?? null, // jika ingin jejak user
+            ]);
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, $id)
-    {
-        //
-    }
+            // Update ann_import: set gateout CLOSE
+            DB::table('ann_import')
+                ->where('no_container', $no_container)
+                ->update([
+                    'status_gateout' => 'CLOSE',
+                    // Jika kolom waktu gateout ada di ann_import, boleh aktifkan:
+                    // 'gateout_time' => $gateout_time,
+                ]);
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        //
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return back()->with('error', 'Gagal menyimpan Gate Out: ' . $e->getMessage())->withInput();
+        }
+
+        return back()->with('success', 'Gate Out berhasil ditambahkan.');
     }
 }

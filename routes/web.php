@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\UserListController;
 use Illuminate\Support\Facades\Auth;
 
+
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -94,6 +95,10 @@ Route::middleware(['auth', 'role:administrator'])->group(function () {
     Route::post('/admin/annimport/{no_container}/update-status', 'AnnimportController@updateStatus')->name('annimport.updateStatus');
     Route::delete('/admin/annimport/{no_container}', 'AnnimportController@destroy')->name('annimport.destroy');
 
+    // Movement In/Out
+    Route::get('/admin/movementinout', 'MovementinoutController@index')->name('movementinout.index');
+    Route::get('/admin/movementinout/show/{kode_survey}', 'MovementinoutController@show')->name('movementinout.show');
+
     // Survey In
     Route::get('/admin/surveyin', 'SurveyInController@index')->name('surveyin.index');
     Route::get('/admin/surveyin/create', 'SurveyInController@create')->name('surveyin.create');
@@ -136,8 +141,8 @@ Route::middleware(['auth', 'role:administrator'])->group(function () {
 
     // Report In
     Route::get('/admin/reportin', 'ReportinController@index')->name('reportin.index');
-
-
+    Route::get('/admin/reportin/export', 'ReportinController@exportSurveyInPerDay')->name('reportin.export');
+    Route::post('/admin/reportin/filter', 'ReportinController@filter')->name('reportin.filter');
 
     // Report By Customer
     Route::get('/admin/reportcustomer', 'ReportcustomerController@index')->name('reportcustomer.index');
@@ -188,6 +193,10 @@ Route::middleware(['auth', 'role:adminops'])->group(function () {
     // Movement In/Out
     Route::get('/admin/movementinout', 'MovementinoutController@index')->name('movementinout.index');
     Route::get('/admin/movementinout/show/{kode_survey}', 'MovementinoutController@show')->name('movementinout.show');
+
+    // Report In
+    Route::get('/admin/reportin', 'ReportinController@index')->name('reportin.index');
+    Route::get('/admin/reportin/export', 'ReportinController@exportSurveyInPerDay')->name('reportin.export');
 });
 
 Route::middleware(['auth', 'role:ops'])->group(function () {
@@ -210,6 +219,16 @@ Route::middleware(['auth', 'role:chasier'])->group(function () {
     // Payment
     Route::get('/admin/payment', 'PaymentController@index')->name('payment.index');
     Route::get('/admin/payment/cetak_inv/{nomor_wo}', 'PaymentController@cetak_inv')->name('payment.cetak_inv');
+});
+
+Route::middleware(['auth', 'role:customer'])->group(function () {
+    // Movement In/Out
+    Route::get('/admin/movementinout', 'MovementinoutController@index')->name('movementinout.index');
+    Route::get('/admin/movementinout/show/{kode_survey}', 'MovementinoutController@show')->name('movementinout.show');
+
+    // Report In
+    Route::get('/admin/reportin', 'ReportinController@index')->name('reportin.index');
+    Route::get('/admin/reportin/export', 'ReportinController@exportSurveyInPerDay')->name('reportin.export');
 });
 // Work Order
 Route::get('/admin/workorder', 'WorkorderController@index')->name('workorder.index');
@@ -249,6 +268,10 @@ Route::post('/admin/eor/edit/{eor_code}', 'EstimateofrepairController@complete')
 Route::post('/admin/eor/update/{eor_code}', 'EstimateofrepairController@update')->name('eor.update');
 Route::get('/admin/eor/cetak_eor/{eor_code}', 'EstimateofrepairController@cetak_eor')->name('eor.cetak_eor');
 
+// Movement In/Out
+Route::get('/admin/movementinout', 'MovementinoutController@index')->name('movementinout.index');
+Route::get('/admin/movementinout/show/{kode_survey}', 'MovementinoutController@show')->name('movementinout.show');
+
 // Billing
 Route::get('/admin/billing', 'BillingController@index')->name('billing.index');
 Route::get('/admin/billing/searchWorkOrder/{nomor_wo}', 'BillingController@searchWorkOrder')->name('billing.searchWorkOrder');
@@ -261,13 +284,19 @@ Route::get('/admin/payment/cetak_inv/{nomor_wo}', 'PaymentController@cetak_inv')
 // Gatein
 Route::get('/admin/gatein', 'GateinController@index')->name('gatein.index');
 Route::post('/admin/gatein', 'GateinController@store')->name('gatein.store');
+Route::get('/admin/gatein/select2-containers', 'GateinController@select2Containers')->name('gatein.select2.containers');
+
 
 // Gateout
 Route::get('/admin/gateout', 'GateoutController@index')->name('gateout.index');
 Route::post('/admin/gateout', 'GateoutController@store')->name('gateout.store');
+// endpoint Select2 untuk dropdown container
+Route::get('/admin/gateout/select2-containers', 'GateoutController@select2Containers')->name('gateout.select2');
 
 // Report In
 Route::get('/admin/reportin', 'ReportinController@index')->name('reportin.index');
+Route::get('/admin/reportin/export', 'ReportinController@exportSurveyInPerDay')->name('reportin.export');
+Route::post('/admin/reportin/filter', 'ReportinController@filter')->name('reportin.filter');
 
 // Report By Customer
 Route::get('/admin/reportcustomer', 'ReportcustomerController@index')->name('reportcustomer.index');

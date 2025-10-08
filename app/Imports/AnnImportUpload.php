@@ -30,7 +30,7 @@ class AnnImportUpload implements ToCollection, WithHeadingRow, WithChunkReading,
         $this->failuresBag[] = [
             'row' => 0,
             'container' => '-',
-            'message' => 'Error: '.$e->getMessage(),
+            'message' => 'Error: ' . $e->getMessage(),
         ];
     }
 
@@ -49,7 +49,7 @@ class AnnImportUpload implements ToCollection, WithHeadingRow, WithChunkReading,
     {
         $now = now();
 
-            // >>> Tambahkan HELPER di sini <<<
+        // >>> Tambahkan HELPER di sini <<<
         $asExcelDisplay = function ($value) {
             if ($value instanceof \DateTimeInterface) {
                 return $value->format('d/m/Y');
@@ -100,7 +100,7 @@ class AnnImportUpload implements ToCollection, WithHeadingRow, WithChunkReading,
 
             // Validasi minimal per baris
             $validator = Validator::make($data, [
-                'no_container' => ['required','string','max:20'],
+                'no_container' => ['required', 'string', 'max:20'],
             ], [
                 'no_container.required' => 'No. Container wajib diisi.',
             ]);
@@ -136,8 +136,8 @@ class AnnImportUpload implements ToCollection, WithHeadingRow, WithChunkReading,
                     'tanggal_berthing' => $data['tanggal_berthing'],
                     'consignee'        => $data['consignee'] ?: null,
                     'remarks'          => $data['remarks'] ?: null,
-                    'status_survey'    => 'OPEN',
-                    'survey_time'      => $now,
+                    'status_surveyin'    => 'OPEN',
+                    'surveyin_time'      => null,
                     'set_time'         => $now,
                 ]);
 
@@ -146,7 +146,7 @@ class AnnImportUpload implements ToCollection, WithHeadingRow, WithChunkReading,
                 $this->failuresBag[] = [
                     'row' => $index + 2,
                     'container' => $data['no_container'],
-                    'message' => 'Gagal insert: '.$e->getMessage(),
+                    'message' => 'Gagal insert: ' . $e->getMessage(),
                 ];
             }
         }

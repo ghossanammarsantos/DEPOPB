@@ -68,8 +68,8 @@ class AnnimportController extends Controller
             'tanggal_berthing' => $tanggal_berthing,
             'consignee' => $consignee,
             'remarks' => $remarks,
-            'status_survey' => "OPEN",
-            'survey_time' => now(),
+            'status_surveyin' => "OPEN",
+            'surveyin_time' => null,
             'set_time' => now(),
         ]);
 
@@ -119,9 +119,8 @@ class AnnimportController extends Controller
                 ->route('annimport.index')
                 ->with('import_summary', $summary)
                 ->with('success', "Import selesai. Berhasil: {$summary['sukses']}, Gagal: {$summary['gagal']}");
-
         } catch (\Throwable $e) {
-            return back()->with('error', 'Terjadi kesalahan saat import: '.$e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat import: ' . $e->getMessage());
         }
     }
 
@@ -129,7 +128,7 @@ class AnnimportController extends Controller
     {
         DB::table('ann_import')
             ->where('no_container', $request->no_container)
-            ->update(['status_survey' => $request->status_survey]);
+            ->update(['status_surveyin' => $request->status_survey]);
 
         // Redirect atau response sesuai kebutuhan aplikasi Anda
         return redirect()->route('annimport.index')->with('success', 'Status Survey berhasil diupdate');
@@ -173,7 +172,7 @@ class AnnimportController extends Controller
             'ex_vessel'        => ['nullable', 'string', 'max:100'],
             'tanggal_berthing' => ['nullable', 'date'],
             'remarks'          => ['nullable', 'string', 'max:255'],
-            'status_survey'    => ['required', 'in:OPEN,CLOSE'],
+            'status_surveyin'    => ['required', 'in:OPEN,CLOSE'],
         ]);
 
         // nilai lama yang dipakai untuk WHERE (lebih akurat dari URL param)
@@ -194,7 +193,7 @@ class AnnimportController extends Controller
             'ex_vessel'        => $validated['ex_vessel'] ?? null,
             'tanggal_berthing' => $validated['tanggal_berthing'] ?? null,
             'remarks'          => $validated['remarks'] ?? null,
-            'status_survey'    => $validated['status_survey'],
+            'status_surveyin'    => $validated['status_surveyin'],
             'set_time'         => now(),
         ];
 

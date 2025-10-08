@@ -11,7 +11,7 @@
                         <div class="col-md-12">
                             <div class="card">
                                 <div class="card-header bg-gradient-directional-info pl-2 pt-1 pb-1">
-                                    <h4 class="card-title text-white" id="basic-layout-form">Survey</h4>
+                                    <h4 class="card-title text-white" id="basic-layout-form">Survey In</h4>
                                 </div>
                                 <!-- <img src="{{ asset('surveyin_photo/' . '1719909356.png') }}" alt="Surveyin Photo"> -->
                                 <div class="card-content">
@@ -30,7 +30,6 @@
                                                     <tr>
                                                         <th>Kode Survey</th>
                                                         <th>No. Container</th>
-                                                        <th>Jenis Container</th>
                                                         <th>Ukuran Container</th>
                                                         <th>Waktu Gate In</th>
                                                         <th>PIC Gate In</th>
@@ -52,8 +51,6 @@
                                                         <tr>
                                                             <td>{{ $data->kode_survey }}</td>
                                                             <td>{{ $data->no_container }}</td>
-                                                            <td>{{ isset($data->jenis_container) ? $data->jenis_container : '-' }}
-                                                            </td>
                                                             <td>{{ isset($data->size_type) ? $data->size_type : '-' }}
                                                             </td>
                                                             <td>{{ isset($data->gatein_time) ? $data->gatein_time : '-' }}
@@ -68,13 +65,15 @@
                                                             <td>{{ $data->kegiatan }}</td>
                                                             <td>{{ $data->survey_time }}</td>
                                                             <td>{{ $data->pic }}</td>
-                                                            <td>B:{{ $data->block }} S:{{ $data->slot }} R:{{ $data->row2 }} T:{{ $data->tier }}</td>
+                                                            <td>B:{{ $data->block }} S:{{ $data->slot }}
+                                                                R:{{ $data->row2 }} T:{{ $data->tier }}</td>
                                                             <td>{{ $data->status_wo }}</td>
                                                             <td>
                                                                 <button class="btn btn-black btn-sm">
-                                                                        <a class="fa fa-print" href="{{ route('surveyin.cetak_eir', ['kode_survey' => $data->kode_survey]) }}">
-                                                                            Cetak EIR
-                                                                        </a>
+                                                                    <a class="fa fa-print"
+                                                                        href="{{ route('surveyin.cetak_eir', ['kode_survey' => $data->kode_survey]) }}">
+                                                                        Cetak EIR
+                                                                    </a>
                                                                 </button>
                                                             </td>
                                                         </tr>
@@ -91,6 +90,20 @@
             </div>
         </div>
     </div>
-</div>
-</div>
+    </div>
+    </div>
 @endsection
+<!-- Tambahkan jQuery sebelum memuat skrip DataTables -->
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js">
+</script>
+<!-- Inisialisasi DataTables -->
+<script>
+    $(document).ready(function() {
+        $('#table-surveyin').DataTable({
+            paging: true, // Aktifkan paging
+            pagingType: 'full_numbers', // Tipe tampilan tombol halaman
+            lengthMenu: [5, 10, 25, 50, 100], // Jumlah data yang ditampilkan per halaman
+        });
+    });
+</script>

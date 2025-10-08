@@ -86,7 +86,8 @@
             <table>
                 <tr>
                     <td width="150px">
-                        <img src="{{ asset('app-assets/images/logo/logopb.png') }}" width="140px" height="50px" alt="PT. Persero Batam Logo">
+                        <img src="{{ asset('app-assets/images/logo/logopb.png') }}" width="140px" height="50px"
+                            alt="PT. Persero Batam Logo">
                     </td>
                     <td width="700px">
                         <b style="font-size:25px;">PT. Pengusahaan Daerah Industri Pulau Batam</b><br>
@@ -94,10 +95,12 @@
                 </tr>
                 <tr>
                     <td colspan="2">
-                        <div style="border:1px solid #0B4269; padding:10px; border-radius:10px; background-color:#CEE6F3; font-size:10px; text-align: center;">
+                        <div
+                            style="border:1px solid #0B4269; padding:10px; border-radius:10px; background-color:#CEE6F3; font-size:10px; text-align: center;">
                             Kantor Pusat : Jl. Yos Sudarso No.01, Kec. Batu Ampar, Kota Batam, Kepulauan Riau
                             <br>
-                            Kantor Perwakilan : Sentra Pemuda, Jl. Pemuda Raya No. 61 Kav. 3A, Rawamangun - Jakarta Timur
+                            Kantor Perwakilan : Sentra Pemuda, Jl. Pemuda Raya No. 61 Kav. 3A, Rawamangun - Jakarta
+                            Timur
                         </div>
                     </td>
                 </tr>
@@ -108,7 +111,8 @@
                         </div>
                         <br>
                         <div>
-                            <img src="https://barcode.tec-it.com/barcode.ashx?data={{ $survey->kode_survey }}&code=Code128&dpi=96" alt="Barcode" />
+                            <img src="https://barcode.tec-it.com/barcode.ashx?data={{ $survey->kode_survey }}&code=Code128&dpi=96"
+                                alt="Barcode" />
                         </div>
                     </td>
                 </tr>
@@ -143,11 +147,11 @@
 
             <br><br>
             <!-- Tabel detail biaya -->
-            <table class="table table-borderless" style="border:1px solid #0B4269; padding:10px; border-radius:10px; font-size:11px;">
+            <table class="table table-borderless"
+                style="border:1px solid #0B4269; padding:10px; border-radius:10px; font-size:11px;">
                 <thead>
                     <tr>
                         <th>No. Container</th>
-                        <th>Type Container</th>
                         <th>Size Container</th>
                         <th>Condition</th>
                         <th>Service</th>
@@ -156,7 +160,6 @@
                 <tbody>
                     <tr>
                         <td>{{ $survey->no_container }}</td>
-                        <td>{{ $survey->jenis_container }}</td>
                         <td>{{ $survey->size_type }}</td>
                         <td>{{ $survey->status_container }}</td>
                         <td>{{ $survey->kegiatan }}</td>
@@ -172,7 +175,7 @@
                         <div style="font-size: 12px;">
                             <b>Informasi Tambahan:</b><br>
                             <br>
-                            Catatan: 
+                            Catatan:
                         </div>
                     </td>
                     <td valign="top">

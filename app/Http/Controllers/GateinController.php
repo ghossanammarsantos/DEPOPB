@@ -14,8 +14,8 @@ class GateinController extends Controller
         $gatein_list = DB::table('gate_in')->get();
         $ann_import = DB::table('ann_import')
             ->where(function ($query) {
-                $query->whereNull('status_gate')
-                    ->orWhere('status_gate', '');
+                $query->whereNull('status_gatein')
+                    ->orWhere('status_gatein', '');
             })
             ->get();
 
@@ -35,8 +35,8 @@ class GateinController extends Controller
         $base = DB::table('ann_import')
             ->select('no_container', 'no_bldo')
             ->where(function ($w) {
-                $w->whereNull('status_gate')
-                    ->orWhere('status_gate', '');
+                $w->whereNull('status_gatein')
+                    ->orWhere('status_gatein', '');
             });
 
         if ($q !== '') {
@@ -102,7 +102,7 @@ class GateinController extends Controller
             DB::table('ann_import')
                 ->where('no_container', $no_container)
                 ->update([
-                    'status_gate' => 'IN',
+                    'status_gatein' => 'IN',
                     'in_time' => $in_time
                 ]);
 

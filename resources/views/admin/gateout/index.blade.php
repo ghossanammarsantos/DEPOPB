@@ -1,6 +1,4 @@
-@extends('admin.layouts.app', [
-    'activePage' => 'Master',
-])
+@extends('admin.layouts.app', ['activePage' => 'Master'])
 
 @section('content')
     <div class="app-content content">
@@ -15,13 +13,33 @@
                                 </div>
                                 <div class="card-content">
                                     <div class="card-body p-1">
-                                        <div class="row">
+
+                                        {{-- Flash message --}}
+                                        @if (session('success'))
+                                            <div class="alert alert-success">{{ session('success') }}</div>
+                                        @endif
+                                        @if (session('error'))
+                                            <div class="alert alert-danger">{{ session('error') }}</div>
+                                        @endif
+                                        @if ($errors->any())
+                                            <div class="alert alert-danger">
+                                                <ul class="mb-0">
+                                                    @foreach ($errors->all() as $error)
+                                                        <li>{{ $error }}</li>
+                                                    @endforeach
+                                                </ul>
+                                            </div>
+                                        @endif
+
+                                        <div class="row mb-1">
                                             <div class="col-md-5">
                                                 <button type="button" class="btn btn-dark btn-min-width mr-1 mb-1"
                                                     data-toggle="modal" data-target="#default"><i class="fa fa-plus"></i>
-                                                    Add New</button>
+                                                    Add New
+                                                </button>
                                             </div>
                                         </div>
+
                                         <div class="table-responsive">
                                             <table id="table-gateout" class="table table-hover table-bordered">
                                                 <thead class="thead-dark">
@@ -42,6 +60,8 @@
                                                 </tbody>
                                             </table>
                                         </div>
+
+                                        {{-- Modal --}}
                                         <div class="modal fade text-left" id="default" tabindex="-1" role="dialog"
                                             aria-labelledby="myModalLabel1" aria-hidden="true">
                                             <div class="modal-dialog modal-lg" role="document">
@@ -54,35 +74,29 @@
                                                         </button>
                                                     </div>
                                                     <div class="modal-body">
-                                                        <form id="addGateOutForm" method="post" action="{{ route('gateout.store') }}">
+                                                        <form id="addGateOutForm" method="post"
+                                                            action="{{ route('gateout.store') }}">
                                                             @csrf
                                                             <div class="form-group">
                                                                 <label for="noContainerSelect">Pilih No. Container</label>
-                                                                <select class="form-control" id="noContainerSelect" name="no_container">
-                                                                    <option value="">--- Pilih No Container ---</option>
-                                                                    @foreach ($datagate as $data)
-                                                                        @if (!$gateout_list->contains('no_container', $data->no_container))
-                                                                            <option value="{{ $data->no_container }}">{{ $data->no_container }}</option>
-                                                                        @endif
-                                                                    @endforeach
+                                                                <select class="form-control select2" id="noContainerSelect"
+                                                                    name="no_container"
+                                                                    data-placeholder="--- Pilih No Container ---"
+                                                                    data-ajax-url="{{ route('gateout.select2') }}"
+                                                                    data-dropdown-parent="#default"
+                                                                    data-old='@json(old('no_container'))'>
+                                                                    <option value=""></option>
                                                                 </select>
                                                             </div>
-                                                            <div class="form-group">
-                                                                <label for="picGateout">PIC</label>
-                                                                <select class="form-control" id="picGateout" name="pic_gateout">
-                                                                    <option value="">--- Pilih PIC ---</option>
-                                                                    <option value="Alwi">Alwi</option>
-                                                                    <option value="Hasan">Hasan</option>
-                                                                    <option value="Hasan">Jaka</option>
-                                                                </select>
-                                                            </div>
+
                                                             <button type="submit" class="btn btn-primary">Save</button>
                                                         </form>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
-                                        <!-- End Modal -->
+                                        {{-- End Modal --}}
+
                                     </div>
                                 </div>
                             </div>
@@ -92,17 +106,85 @@
             </div>
         </div>
     </div>
-        <!-- Tambahkan jQuery sebelum memuat skrip DataTables -->
-        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
-        <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
-    <!-- Inisialisasi DataTables -->
+
+    {{-- jQuery --}}
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    {{-- DataTables --}}
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+    {{-- Select2 (pastikan CSS/JS juga di-include di layout atau di sini) --}}
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.1.0-rc.0/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.1.0-rc.0/js/select2.full.min.js"></script>
+
     <script>
-        $(document).ready(function() {
+        $(function() {
             $('#table-gateout').DataTable({
-                paging: true, // Aktifkan paging
-                pagingType: 'full_numbers', // Tipe tampilan tombol halaman
-                lengthMenu: [5, 10, 25, 50, 100], // Jumlah data yang ditampilkan per halaman
+                paging: true,
+                pagingType: 'full_numbers',
+                lengthMenu: [5, 10, 25, 50, 100],
             });
         });
-        </script>
+
+        (function() {
+            function initSelect2() {
+                var $el = $('#noContainerSelect');
+                var ajaxUrl = $el.data('ajax-url');
+                var dp = $el.data('dropdown-parent'); // e.g. "#default"
+
+                var opts = {
+                    placeholder: $el.data('placeholder'),
+                    allowClear: true,
+                    width: '100%',
+                    minimumInputLength: 2,
+                    ajax: {
+                        url: ajaxUrl,
+                        dataType: 'json',
+                        delay: 200,
+                        data: function(params) {
+                            return {
+                                q: (params.term || ''),
+                                page: (params.page || 1)
+                            };
+                        },
+                        processResults: function(data, params) {
+                            return {
+                                results: data.items,
+                                pagination: {
+                                    more: (data.more || false)
+                                }
+                            };
+                        },
+                        cache: true
+                    }
+                };
+
+                if (dp) {
+                    opts.dropdownParent = $(dp);
+                }
+
+                $el.select2(opts);
+
+                $el.on('select2:open', function() {
+                    var s = document.querySelector('.select2-container--open .select2-search__field');
+                    if (s) s.focus();
+                });
+
+                // Preselect old value saat validasi gagal
+                try {
+                    var oldVal = JSON.parse($el.attr('data-old') || 'null');
+                    if (oldVal) {
+                        var opt = new Option(oldVal, oldVal, true, true);
+                        $el.append(opt).trigger('change');
+                    }
+                } catch (e) {}
+            }
+
+            if (window.jQuery) {
+                jQuery(function() {
+                    initSelect2();
+                });
+            } else {
+                document.addEventListener('DOMContentLoaded', initSelect2);
+            }
+        })();
+    </script>
 @endsection

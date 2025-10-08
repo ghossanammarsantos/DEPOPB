@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\SurveyInPerDayExport;
 
 class ReportinController extends Controller
 {
@@ -144,7 +146,7 @@ class ReportinController extends Controller
         });
 
         // Simpan daftar kolom (lowercase) untuk header tabel di Blade
-        $surveyinColumnsLower = array_map(fn ($c) => Str::lower($c), $surveyinColumns);
+        $surveyinColumnsLower = array_map(fn($c) => Str::lower($c), $surveyinColumns);
 
         // =========================
         // Return view
@@ -156,6 +158,101 @@ class ReportinController extends Controller
             'surveyInPerDay',
             'surveyinColumnsLower',
         ));
+    }
+
+    protected function buildSurveyInBaseQuery(): array
+    {
+        $surveyinColumns = [
+            'NO_CONTAINER',
+            'JENIS_CONTAINER',
+            'SIZE_TYPE',
+            'SURVEY_TIME',
+            'STATUS_WO',
+            'KEGIATAN1',
+            'PIC',
+            'STATUS_CONTAINER',
+            'GRADE_CONTAINER',
+            'PIC_GATEIN',
+            'GATEIN_TIME',
+            'STATUS_GATEIN',
+            'STATUS_GATEOUT',
+            'GATEOUT_TIME',
+            'NO_TRUCK',
+            'DRIVER',
+            'NO_BLDO',
+            'KEGIATAN2',
+            'KEGIATAN',
+            'KODE_SURVEY',
+            'BUKTI_PHOTO',
+            'BLOCK',
+            'SLOT',
+            'ROW2',
+            'TIER',
+            'PAYLOAD',
+            'TARE',
+            'MAXGROSS',
+            'SIZZE',
+            'FOTO_SURAT_JALAN',
+        ];
+
+        $selectColumns = array_map(function ($c) {
+            return DB::raw("surveyin.$c as " . Str::lower($c));
+        }, $surveyinColumns);
+
+        $builder = DB::table('surveyin')
+            ->leftJoin('gate_out', 'surveyin.no_container', '=', 'gate_out.no_container')
+            ->leftJoin('surveyout', 'surveyin.no_bldo', '=', 'surveyout.no_bldo')
+            ->whereNull('gate_out.no_container')
+            ->whereNull('surveyout.no_bldo')
+            ->select($selectColumns)
+            ->orderBy('surveyin.SURVEY_TIME', 'desc')
+            ->orderBy('surveyin.GATEIN_TIME', 'desc');
+
+        $columnsLower = array_map(fn($c) => Str::lower($c), $surveyinColumns);
+
+        return [$builder, $columnsLower];
+    }
+
+    /**
+     * Export Excel untuk Container Masuk per Hari (Detail Survey In)
+     * Parameter:
+     *   - date (optional, format Y-m-d). Jika tidak dikirim, export seluruh data (semua tanggal).
+     *   - all=1 (optional) untuk paksa export semua data.
+     */
+    public function exportSurveyInPerDay(Request $request)
+    {
+        [$builder, $columnsLower] = $this->buildSurveyInBaseQuery();
+
+        $date = $request->query('date'); // ex: 2025-10-05
+        $exportModeAll = $request->boolean('all', false);
+
+        // Ambil semua baris (kita filter per tanggal secara aman dengan Carbon, mengingat kolom bisa string)
+        $rows = $builder->get();
+
+        // Filter per tanggal jika date dikirim dan bukan export semua
+        $sheetTitle = 'Survey In - Semua Tanggal';
+        $fileSuffix = 'all';
+
+        if (!$exportModeAll && !empty($date)) {
+            $rows = $rows->filter(function ($row) use ($date) {
+                $ts = $row->survey_time ?? $row->gatein_time ?? null;
+                if (!$ts) return false;
+                try {
+                    return Carbon::parse($ts)->format('Y-m-d') === $date;
+                } catch (\Throwable $e) {
+                    return false;
+                }
+            })->values();
+
+            $sheetTitle = 'Survey In - ' . Carbon::parse($date)->format('d M Y');
+            $fileSuffix = $date;
+        }
+
+        // Jika tidak ada data, tetap kirim file kosong dengan heading
+        $export = new SurveyInPerDayExport($rows, $columnsLower, $sheetTitle);
+
+        $filename = 'container_masuk_per_hari_' . $fileSuffix . '.xlsx';
+        return Excel::download($export, $filename);
     }
 
     /**

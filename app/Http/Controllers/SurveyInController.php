@@ -20,6 +20,7 @@ class SurveyInController extends Controller
         return view('admin.surveyin.index', compact('survey_list', 'tarif_list', 'gate_in'));
     }
 
+
     /** Form create Survey IN */
     public function create()
     {
@@ -37,8 +38,8 @@ class SurveyInController extends Controller
         // Kontainer yang boleh disurvey (OPEN+IN) dan belum ada di surveyin
         $selected = DB::table('surveyin')->pluck('no_container')->toArray();
         $gate_in  = DB::table('ann_import')
-            ->where('status_survey', 'OPEN')
-            ->where('status_gate', 'IN')
+            ->where('status_surveyin', 'OPEN')
+            ->where('status_gatein', 'IN')
             ->whereNotIn('no_container', $selected)
             ->get();
 
@@ -87,7 +88,7 @@ class SurveyInController extends Controller
         $ok = DB::table('survey')->insert([
             'no_container'    => $no_container,
             'consignee'       => $request->input('consignee'),
-            'ukuran_container'=> $request->input('ukuran_container'),
+            'ukuran_container' => $request->input('ukuran_container'),
             'no_bldo'         => $request->input('no_bldo'),
             'no_truck'        => $request->input('no_truck'),
             'driver'          => $request->input('driver'),
@@ -251,8 +252,8 @@ class SurveyInController extends Controller
             DB::table('ann_import')
                 ->where('no_container', $no_container)
                 ->update([
-                    'status_survey' => 'CLOSE',
-                    'survey_time'   => DB::raw('SYSTIMESTAMP'),
+                    'status_surveyin' => 'CLOSE',
+                    'surveyin_time'   => DB::raw('SYSTIMESTAMP'),
                 ]);
 
             // Jika DM → buat EOR header (+ detail bila ada input)
@@ -315,7 +316,7 @@ class SurveyInController extends Controller
             'manhour'      => $request->input('manhour'),
             'wh'           => $request->input('wh'),
             'labour_cost'  => $labour,
-            'material_cost'=> $material,
+            'material_cost' => $material,
             'total_cost'   => $total,
         ]);
     }
